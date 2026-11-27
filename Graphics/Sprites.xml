@@ -20,4 +20,11 @@
         <Center/>
         <Loop id="idle" path="ice_center" delay="0.1"/>
     </AmbrosiaHelper_chillingsnowflake>
+	
+	<AmbrosiaHelper_antifakeheart path="objects/AmbrosiaHelper/antifakeheart/">
+		<Center/>
+		<Loop id="idle" path="" frames="0" />
+		<Loop id="spin" path="" frames="0*10,1-13" delay="0.1"/>
+		<Loop id="fastspin" path="" delay="0.1"/>
+	</AmbrosiaHelper_antifakeheart>
 </Sprites>

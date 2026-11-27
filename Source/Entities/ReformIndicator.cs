@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Celeste.Mod.Entities;
+using Celeste.Mod.Roslyn.ModLifecycleAttributes;
 using Microsoft.Xna.Framework;
 using Monocle;
 
@@ -9,8 +10,8 @@ namespace Celeste.Mod.AmbrosiaHelper.Entities;
 [CustomEntity("AmbrosiaHelper/ReformIndicator")]
 public class ReformIndicator : Entity {
     private BounceBlock block;
-    private float drawX;
-    private float drawY;
+    private float blockX;
+    private float blockY;
     //private MoveBlock? moveblock;
 
     private List<Image> hotImages = [];
@@ -27,18 +28,17 @@ public class ReformIndicator : Entity {
     public override void Awake(Scene scene) {
         base.Awake(scene);
 
-        if (!spawnedByModSetting && AmbrosiaHelperModule.Settings.IndicateAllCoreBlocks) RemoveSelf(); // prevents duplicates w/ already placed indicator + mod setting enabled
+        // prevents duplicates w/ already placed indicator + mod setting enabled
+        if (!spawnedByModSetting && AmbrosiaHelperModule.Settings.IndicateAllCoreBlocks) RemoveSelf();
 
-        // pray that this shit is tracked
-        //block = CollideFirst<BounceBlock>();
-        // fuck
-        // fucking evil shit
-        block = (BounceBlock)Collide.First(this, Scene.Entities.FindAll<BounceBlock>());
+        // ??
+        _ = Scene.Tracker.GetEntitiesTrackIfNeeded<BounceBlock>();
+        block = CollideFirst<BounceBlock>();
         if (block is null) {RemoveSelf(); return;}
 
         // maybe do some thing with storing block x/y/w/h in fields
-        drawX = block.X;
-        drawY = block.Y;
+        blockX = block.X;
+        blockY = block.Y;
         Position = block.Position;
         //Collider = block.Collider;
 
@@ -46,7 +46,7 @@ public class ReformIndicator : Entity {
         foreach (Image i in block.hotImages) {
             Rectangle cr = i.Texture.ClipRect;
             Image image = new Image(
-                GFX.Game["objects/AmbrosiaHelper/core_outline"].GetSubtexture(cr.X-582, cr.Y-2589, 8, 8) // arbitrary fucking numbers but it works??
+                GFX.Game["objects/AmbrosiaHelper/core_outline"].GetSubtexture(cr.X-582, cr.Y-2589, 8, 8) // magic number for the location of the sprite in the atlas
             ){
                 Position = i.Position,
                 Visible = !block.iceMode
@@ -81,36 +81,37 @@ public class ReformIndicator : Entity {
         base.Render();
         if (block is null) return;
 
-        float progress = Calc.ClampedMap(block.respawnTimer,
-            0f, 1.6f,
-            1f, 0f
+        float progress = Calc.ClampedMap(
+            val:    block.respawnTimer,
+            min:    0f, 1.6f,
+            newMin: 1f, 0f
         );
         
-        // d_ as "draw _"
-        float dx = drawX + block.Width/8 + 1;
-        float dy = drawY + (block.Height-6) / 2;
-        float dw = (block.Width*3/4) - 2; // block.Width - (block.Width/4 + 2)
+        float drawX = blockX + block.Width/8 + 1;
+        float drawY = blockY + (block.Height-6) / 2;
+        float drawWidth = (block.Width*3f/4f) - 2; // block.Width - (block.Width/4 + 2)
 
         Draw.HollowRect(
-            x: dx,
-            y: dy,
-            width: dw,
+            x:      drawX,
+            y:      drawY,
+            width:  drawWidth,
             height: 6,
-            Color.White
+            color:  Color.White
         );
         Draw.Rect(
-            x: dx,
-            y: dy,
-            width: dw * progress,
+            x:      drawX,
+            y:      drawY,
+            width:  drawWidth * progress,
             height: 6,
-            Color.White
+            color:  Color.White
         );
     }
 
     // stuff for the indicate all core blocks modsetting
+    // TODO maybe move this sort of stuff to a different class? i lowkey forgot why i wanted to do this. maybe it was the switch gate thing actually
 
-    public static void Load()   => Everest.Events.Level.OnLoadEntity += OnLoadEntity;
-    public static void Unload() => Everest.Events.Level.OnLoadEntity -= OnLoadEntity;
+    [OnLoad]   public static void Load()   => Everest.Events.Level.OnLoadEntity += OnLoadEntity;
+    [OnUnload] public static void Unload() => Everest.Events.Level.OnLoadEntity -= OnLoadEntity;
 
     public static bool OnLoadEntity(Level level, LevelData levelData, Vector2 offset, EntityData entityData) {
         //|| entityData.Name == "AmbrosiaHelper/ChillingCoreBlock")

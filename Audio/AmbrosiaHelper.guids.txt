@@ -6,3 +6,6 @@
 {88420e21-e716-4cf5-bde2-ba8ddd4f264d} event:/AmbrosiaHelper/honey_jump
 {4780dd2a-a422-40e9-82db-62111bd1725d} event:/AmbrosiaHelper/chillingblock_reappear
 {7895a812-326a-4032-908c-30482674af54} event:/AmbrosiaHelper/chillingblock_touch
+{88c9eb63-1720-4208-9635-c0e8ec4707f4} event:/AmbrosiaHelper/antiheart_entangle
+{2ef6847d-1851-4a34-9ca9-463655aa9bb7} event:/AmbrosiaHelper/antiheart_pulse
+{8056872f-9414-48a5-8ed4-df3632da18f2} event:/AmbrosiaHelper/antiheart_bounce

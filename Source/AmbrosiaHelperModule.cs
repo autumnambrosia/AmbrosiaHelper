@@ -1,5 +1,4 @@
 ﻿using System;
-using Celeste.Mod.AmbrosiaHelper.Entities;
 
 namespace Celeste.Mod.AmbrosiaHelper;
 
@@ -25,14 +24,10 @@ public class AmbrosiaHelperModule : EverestModule {
     }
 
     public override void Load() {
-        //ForceMoveField.Load();
-        BoostHoney.Load();
-        ReformIndicator.Load();
+        LifecycleMethods.OnLoad();
     }
 
     public override void Unload() {
-        //ForceMoveField.Unload();
-        BoostHoney.Unload();
-        ReformIndicator.Unload();
+        LifecycleMethods.OnUnload();
     }
 }

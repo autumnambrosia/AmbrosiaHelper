@@ -96,8 +96,7 @@ public class ForceMoveField : Entity {
 
     public override void Update() {
         base.Update();
-
-        #warning TODO i never tested this
+        
         /*
         // "Break" the field if forcemove gets overwritten by something else so it doesn't keep going anyway and look weird
         Player player = Scene.Tracker.GetEntity<Player>();

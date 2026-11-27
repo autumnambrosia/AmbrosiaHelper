@@ -1,6 +1,6 @@
 - DLL: bin/AmbrosiaHelper.dll
   Name: AmbrosiaHelper
-  Version: 1.0.0
+  Version: 1.1.0
   Dependencies:
     - Name: EverestCore
       Version: 1.6314.0

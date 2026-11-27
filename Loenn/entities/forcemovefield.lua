@@ -38,7 +38,7 @@ forcemovefield.placements = {
     },
     --[[
     {
-        name = "revokeonwalljump",
+        na me = "revokeonwalljump",
         data = {
             width = 16,
             height = 16,

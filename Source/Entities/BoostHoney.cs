@@ -1,8 +1,5 @@
-using System.Collections.Generic;
-using System.Data.Common;
-using System.Linq;
 using Celeste.Mod.Entities;
-using Celeste.Mod.Helpers;
+using Celeste.Mod.Roslyn.ModLifecycleAttributes;
 using Microsoft.Xna.Framework;
 using Monocle;
 using MonoMod.Cil;
@@ -176,6 +173,7 @@ public class BoostHoney : Entity {
 
     #region Hooks
 
+    [OnLoad]
     internal static void Load() {
         On.Celeste.Player.Jump += Honey_Jump;
         On.Celeste.Player.WallJump += Honey_WallJump;
@@ -189,6 +187,7 @@ public class BoostHoney : Entity {
         //IL.Celeste.Player.OnCollideV += Honey_OnCollideV;
     }
 
+    [OnUnload]
     internal static void Unload() {
         On.Celeste.Player.Jump -= Honey_Jump;
         On.Celeste.Player.WallJump -= Honey_WallJump;
