@@ -1,18 +1,23 @@
+using System.Linq;
+using System.Runtime.CompilerServices;
 using Celeste.Mod.Entities;
 using Celeste.Mod.Roslyn.ModLifecycleAttributes;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Monocle;
-using MonoMod.Cil;
 
 namespace Celeste.Mod.AmbrosiaHelper.Entities;
 
 [CustomEntity("AmbrosiaHelper/BoostHoney")]
 [Tracked]
-public class BoostHoney : Entity {
-    public enum Directions {
+public class BoostHoney : Entity
+{
+    public enum Directions
+    {
         Up = 0,
     	Left = -1,
-    	Right = 1
+    	Right = 1,
+        Down = 3
     }
 
     // why do you have 3 fields that are just directions what is wrong with you
@@ -23,37 +28,40 @@ public class BoostHoney : Entity {
     private readonly bool useCoreMode;
 
     private Vector2 speedVector;
-
     private LavaRect lavarect; // Component!
 
-    // goodbye whimsical dictionary... o7
-    /*
-    private Dictionary<Session.CoreModes, Color[]> colorLookup = new Dictionary<Session.CoreModes, Color[]> {
-        {Session.CoreModes.Hot,  RisingLava.Hot},
-        {Session.CoreModes.Cold, RisingLava.Cold},
-        {Session.CoreModes.None, [Calc.HexToColor("fcff33"), Calc.HexToColor("f2d729"), Calc.HexToColor("d19900")]}
-    };
-    */
+    public float graceTimer;
+    private readonly float maxGraceTimer;
 
-    public BoostHoney(EntityData data, Vector2 offset)
-        : base(data.Position + offset) {
-        useCoreMode = data.Bool("useCoreMode");
+    private bool IsVertical => placementDir switch
+    {
+        Directions.Up   => true,
+        Directions.Down => true,
+        _ => false
+    };
+
+    public BoostHoney(EntityData data, Vector2 offset) : base(data.Position + offset)
+    {
         fallbackDir = data.Enum<Directions>("fallbackDir");
         placementDir = data.Enum<Directions>("placementDir");
+
+        useCoreMode = data.Bool("useCoreMode");
+        maxGraceTimer = data.Float("graceTimer", 0.08f);
 
         Depth = Depths.Below;
         Collider = placementDir switch {
             Directions.Up    => new Hitbox(data.Width, 4f, 0f, -4f),
+            Directions.Down  => new Hitbox(data.Width, 4f, 0f, 0f),
             Directions.Left  => new Hitbox(4f, data.Height, -4f),
             Directions.Right => new Hitbox(4f, data.Height),
-            _ => new Hitbox(data.Width, data.Height)
+            _                => new Hitbox(data.Width, data.Height)
         };
 
         if (useCoreMode) Add(new CoreModeListener(OnCoreChange));
-        //Add(new PlayerCollider(OnStay));
+        
         Add(new StaticMover {
-            OnShake = StaticMover_OnShake,
-            SolidChecker = StaticMover_IsRiding,
+            OnShake         = StaticMover_OnShake,
+            SolidChecker    = StaticMover_IsRiding,
             JumpThruChecker = StaticMover_IsRiding,
             OnEnable  = () => Active = Visible = Collidable = true,
             OnDisable = () => Active = Visible = Collidable = false
@@ -69,12 +77,14 @@ public class BoostHoney : Entity {
 
         // generating the arrow tiles
         // math time
-        int length = (int)(placementDir == Directions.Up ? Width : Height);
-        Vector2 offsetUnit = placementDir == Directions.Up ? Vector2.UnitX : Vector2.UnitY;
+        int length = (int)(IsVertical ? Width : Height);
+        Vector2 offsetUnit = IsVertical ? Vector2.UnitX : Vector2.UnitY;
         int startPos = (length % 8) / 2;
         for (int i = 0; i < length; i += 8) {
             Image tile = new Image(GFX.Game[$"objects/AmbrosiaHelper/boosthoney/{(int)boostDir}"]);
             tile.Position = Collider.Position + (offsetUnit * (i + startPos)) + DetermineTileJustification(boostDir);
+
+            if (data.Bool("flipVertically", false) && IsVertical) tile.Effects = SpriteEffects.FlipVertically;
             Add(tile);
         }
     }
@@ -87,34 +97,38 @@ public class BoostHoney : Entity {
         OnCoreChange(mode);
     }
 
-    /*
-    private void OnStay(Player player) {
-        player.LiftSpeed += speedVector;
+    public override void Update()
+    {
+        base.Update();
+
+        if (graceTimer >= 0f) graceTimer -= Engine.DeltaTime;
+        if (CollideCheck<Player>()) graceTimer = maxGraceTimer;
     }
-    */
 
     private Directions DetermineBoostDirection(Session.CoreModes mode) {
         if (mode == Session.CoreModes.None || !useCoreMode) return fallbackDir;
         if (mode == Session.CoreModes.Hot) return Directions.Up;
+        if (mode == (Session.CoreModes)0x64726F50) return Directions.Down;
         // past this point core mode is cold
-        if (placementDir != Directions.Up) return placementDir;
-        if ( fallbackDir != Directions.Up) return fallbackDir;
+        if (!IsVertical) return placementDir;
+        if (fallbackDir != Directions.Up) return fallbackDir;
         return Directions.Right;
     }
 
     // See if you need to balance these values to make gp better
     private Vector2 DetermineSpeedVector() => boostDir switch {
-        Directions.Up    => new Vector2(0f, -170f),
-        Directions.Left  => new Vector2(-85f, 0f),
-        Directions.Right => new Vector2( 85f, 0f),
+        Directions.Up    => new Vector2(  0f, -170f),
+        Directions.Left  => new Vector2(-85f,    0f),
+        Directions.Right => new Vector2( 85f,    0f),
+        Directions.Down  => new Vector2(  0f,  200f),
         _ => Vector2.Zero
     };
 
     private Vector2 DetermineTileJustification(Directions x) => (placementDir, x) switch {
         (Directions.Up,    Directions.Up) =>     Vector2.Zero,
-        (Directions.Up,    _            ) => new Vector2(1, -3),
-        (Directions.Left,  Directions.Up) => new Vector2(-2, 2),
-        (Directions.Right, Directions.Up) => new Vector2(0, 2),
+        (Directions.Up,    _            ) => new Vector2( 1, -3),
+        (Directions.Left,  Directions.Up) => new Vector2(-2,  2),
+        (Directions.Right, Directions.Up) => new Vector2( 0,  2),
         (_, _) => Vector2.Zero
     };
 
@@ -124,6 +138,11 @@ public class BoostHoney : Entity {
         Color[] colors = mode switch {
             Session.CoreModes.Hot  => RisingLava.Hot,
             Session.CoreModes.Cold => RisingLava.Cold,
+            (Session.CoreModes)0x64726F50 => [
+                Calc.HexToColor("#33ff3d"),
+                Calc.HexToColor("#62f229"),
+                Calc.HexToColor("#42d100")
+            ],
             _ => [
                 Calc.HexToColor("#fcff33"),
                 Calc.HexToColor("#f2d729"),
@@ -158,9 +177,10 @@ public class BoostHoney : Entity {
     }
 
     private bool StaticMover_IsRiding(Solid solid) => placementDir switch {
-        Directions.Up    => CollideCheckOutside(solid, Position + Vector2.UnitY), 
-        Directions.Left  => CollideCheckOutside(solid, Position + Vector2.UnitX), 
-        Directions.Right => CollideCheckOutside(solid, Position - Vector2.UnitX), 
+        Directions.Up    => CollideCheckOutside(solid, Position + Vector2.UnitY),
+        Directions.Down  => CollideCheckOutside(solid, Position - Vector2.UnitY),
+        Directions.Left  => CollideCheckOutside(solid, Position + Vector2.UnitX),
+        Directions.Right => CollideCheckOutside(solid, Position - Vector2.UnitX),
         _ => false
     };
 
@@ -200,10 +220,10 @@ public class BoostHoney : Entity {
     }
 
     internal static void FuckassHookThing(Player self) {
-        foreach (BoostHoney entity in self.Scene.Tracker.GetEntities<BoostHoney>()) {
-            if (self.CollideCheck(entity)) {
-                self.Speed += entity.speedVector;
-                Audio.Play("event:/AmbrosiaHelper/honey_jump", entity.Center);
+        foreach (BoostHoney bh in self.Scene.Tracker.GetEntities<BoostHoney>().Cast<BoostHoney>()) {
+            if (bh.graceTimer >= 0f) {
+                self.Speed += bh.speedVector;
+                Audio.Play("event:/AmbrosiaHelper/honey_jump", bh.Center);
                 Audio.Play("event:/char/madeline/jump_super", self.Center);
                 self.launched = true;
             }
@@ -232,9 +252,9 @@ public class BoostHoney : Entity {
     }
 
     internal static void FuckassHookThing2(Player self) {
-        foreach (BoostHoney entity in self.Scene.Tracker.GetEntities<BoostHoney>()) {
-            if (self.CollideCheck(entity)) {
-                Audio.Play("event:/AmbrosiaHelper/honey_enter", entity.Center);
+        foreach (BoostHoney bh in self.Scene.Tracker.GetEntities<BoostHoney>().Cast<BoostHoney>()) {
+            if (bh.graceTimer > 0f) {
+                Audio.Play("event:/AmbrosiaHelper/honey_enter", bh.Center);
             }
         }
     }

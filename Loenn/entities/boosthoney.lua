@@ -4,35 +4,38 @@ boosthoney.name = "AmbrosiaHelper/BoostHoney"
 boosthoney.depth = 2000
 boosthoney.placements = {
     {
-        name = "left",
-        data = {
-            height = 8,
-            placementDir = -1,
-            fallbackDir = -1,
-            useCoreMode = true
-        }
-    },
-    {
-        name = "right",
-        data = {
-            height = 8,
-            placementDir = 1,
-            fallbackDir = 1,
-            useCoreMode = true
-        }
-    },
-    {
         name = "up",
         data = {
             width = 8,
             placementDir = 0,
             fallbackDir = 0,
-            useCoreMode = true
+            useCoreMode = true,
+            flipVertically = false,
+            graceTimer = 0
+        }
+    },
+    {
+        name = "flipped",
+        data = {
+            width = 8,
+            placementDir = 0,
+            fallbackDir = 0,
+            useCoreMode = true,
+            flipVertically = true,
+            graceTimer = 0
         }
     }
 }
 
 boosthoney.ignoredFields = {"placementDir"}
+boosthoney.fieldOrder = function(entity)
+    return {
+        "x","y",
+        entity.width and "width" or "height","graceTimer",
+        "fallbackDir","useCoreMode",
+        "flipVertically"
+    }
+end
 boosthoney.fieldInformation = {
     fallbackDir = {
         editable = false,
@@ -41,6 +44,12 @@ boosthoney.fieldInformation = {
             Left = -1,
             Right = 1
         }
+    },
+    flipVertically = {
+        default = false
+    },
+    graceTimer = {
+        default = 0
     }
 }
 
@@ -66,6 +75,8 @@ boosthoney.sprite = function(room,entity)
     elseif entity.fallbackDir  ~= 0 then dir = entity.fallbackDir
     end
 
+    local yoffset = (entity.flipVertically and entity.placementDir == 0) and -4 or 0
+
     local incolor  = entity.useCoreMode and (dir == 0 and "#d01c01" or "#0151d0") or "#d19900"
     local outcolor = entity.useCoreMode and (dir == 0 and "#f25e29" or "#4ca2eb") or "#f2d729"
     local xcolor   = entity.useCoreMode and (dir == 0 and "#ff8933" or "#33ffe7") or "#fcff33"
@@ -73,7 +84,7 @@ boosthoney.sprite = function(room,entity)
     local sprite_table = {
         drawable_rectangle.fromRectangle("bordered",
             entity.x - (entity.placementDir == -1 and 4 or 0),
-            entity.y - (entity.placementDir ==  0 and 4 or 0),
+            entity.y - (entity.placementDir ==  0 and 4 or 0) + yoffset,
             entity.width or 4,
             entity.height or 4,
             incolor, outcolor
@@ -85,9 +96,10 @@ boosthoney.sprite = function(room,entity)
         local tile = drawable_sprite.fromTexture("objects/AmbrosiaHelper/boosthoney/" .. dir, entity)
         tile:setPosition(
             entity.x + (entity.width  and offset + 3 or  2 * dir),
-            entity.y + (entity.height and offset + 3 or -2)
+            entity.y + (entity.height and offset + 3 or -2) + yoffset
         )
         tile:setColor(xcolor)
+        if entity.flipVertically then tile:setScale(1,-1) end
 
         table.insert(sprite_table, tile)
     end
@@ -98,7 +110,7 @@ end
 function boosthoney.selection(room, entity)
     return drawable_rectangle.fromRectangle("bordered",
         entity.x - (entity.placementDir == -1 and 8 or 0),
-        entity.y - (entity.placementDir ==  0 and 8 or 0),
+        entity.y - (entity.placementDir ==  0 and 8 or 0) + ((entity.flipVertically and entity.placementDir == 0) and 4 or 0),
         entity.width or 8,
         entity.height or 8
     )
@@ -106,12 +118,14 @@ end
 
 function boosthoney.rotate(room, entity, dir)
     if entity.placementDir == 0 then
+        if entity.flipVertically then dir = -dir end
         entity.placementDir = dir
+        entity.flipVertically = false
         entity.height = entity.width
         entity.width = nil
         return true
-    end
-    if entity.placementDir ~= dir then
+    else
+        entity.flipVertically = entity.placementDir == dir
         entity.placementDir = 0
         entity.width = entity.height
         entity.height = nil
@@ -121,9 +135,18 @@ function boosthoney.rotate(room, entity, dir)
 end
 
 function boosthoney.flip(room, entity, horiz, vert)
-    if entity.placementDir == 0 or vert then return false end
-    entity.placementDir *= -1
-    return true
+    if entity.placementDir ~= 0 then
+        if horiz and not vert then
+            entity.placementDir *= -1
+            return true
+        end
+    else
+        if vert and not horiz then
+            entity.flipVertically *= -1
+            return true
+        end
+    end
+    return false
 end
 
 return boosthoney

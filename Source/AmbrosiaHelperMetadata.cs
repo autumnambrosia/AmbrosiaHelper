@@ -18,4 +18,6 @@ public class AmbrosiaMetadata
     }
 
     public bool ReverseMountainRotation { get; set; } = false;
+    
+    public bool PordEnabled { get; set; } = false;
 }
