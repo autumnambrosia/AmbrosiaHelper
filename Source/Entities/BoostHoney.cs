@@ -1,5 +1,4 @@
 using System.Linq;
-using System.Runtime.CompilerServices;
 using Celeste.Mod.Entities;
 using Celeste.Mod.Roslyn.ModLifecycleAttributes;
 using Microsoft.Xna.Framework;
@@ -20,10 +19,9 @@ public class BoostHoney : Entity
         Down = 3
     }
 
-    // why do you have 3 fields that are just directions what is wrong with you
-    private Directions boostDir;
-    private readonly Directions placementDir;
-    private readonly Directions fallbackDir;
+    private          Directions boostDir;       // The direction that the arrows are currently pointing. Determined mostly based off of core mode.
+    private readonly Directions orientationDir; // The direction that the honey is oriented. (Honey on floors is Up, on walls is Left/Right, etc.)
+    private readonly Directions fallbackDir;    // The direction put into the Direction field on the entity.
 
     private readonly bool useCoreMode;
 
@@ -32,8 +30,12 @@ public class BoostHoney : Entity
 
     public float graceTimer;
     private readonly float maxGraceTimer;
+    private readonly bool resetGraceTimerOnJump;
 
-    private bool IsVertical => placementDir switch
+    private Color arrowSpriteColor;
+
+    private bool IsVertical() => IsVertical(orientationDir);
+    private bool IsVertical(Directions x) => x switch
     {
         Directions.Up   => true,
         Directions.Down => true,
@@ -43,13 +45,14 @@ public class BoostHoney : Entity
     public BoostHoney(EntityData data, Vector2 offset) : base(data.Position + offset)
     {
         fallbackDir = data.Enum<Directions>("fallbackDir");
-        placementDir = data.Enum<Directions>("placementDir");
+        orientationDir = data.Enum<Directions>("placementDir");
 
         useCoreMode = data.Bool("useCoreMode");
-        maxGraceTimer = data.Float("graceTimer", 0.08f);
+        maxGraceTimer = float.Abs(data.Float("graceTimer", 0.08f));
+        resetGraceTimerOnJump = data.Float("graceTimer", 0.08f) < 0f;
 
         Depth = Depths.Below;
-        Collider = placementDir switch {
+        Collider = orientationDir switch {
             Directions.Up    => new Hitbox(data.Width, 4f, 0f, -4f),
             Directions.Down  => new Hitbox(data.Width, 4f, 0f, 0f),
             Directions.Left  => new Hitbox(4f, data.Height, -4f),
@@ -77,14 +80,15 @@ public class BoostHoney : Entity
 
         // generating the arrow tiles
         // math time
-        int length = (int)(IsVertical ? Width : Height);
-        Vector2 offsetUnit = IsVertical ? Vector2.UnitX : Vector2.UnitY;
-        int startPos = (length % 8) / 2;
+        int length = (int)(IsVertical() ? Width : Height);
+        Vector2 offsetUnit = IsVertical() ? Vector2.UnitX : Vector2.UnitY;
+        int startPos = length%8 / 2;
+        
         for (int i = 0; i < length; i += 8) {
             Image tile = new Image(GFX.Game[$"objects/AmbrosiaHelper/boosthoney/{(int)boostDir}"]);
             tile.Position = Collider.Position + (offsetUnit * (i + startPos)) + DetermineTileJustification(boostDir);
 
-            if (data.Bool("flipVertically", false) && IsVertical) tile.Effects = SpriteEffects.FlipVertically;
+            if (data.Bool("flipVertically", false) && IsVertical()) tile.Effects = SpriteEffects.FlipVertically;
             Add(tile);
         }
     }
@@ -103,6 +107,24 @@ public class BoostHoney : Entity
 
         if (graceTimer >= 0f) graceTimer -= Engine.DeltaTime;
         if (CollideCheck<Player>()) graceTimer = maxGraceTimer;
+
+        UpdateArrowSpriteColor();
+    }
+
+    // TODO i wanted to make the arrow sprites get brighter when the grace timer is active and it does do that
+    // but it's hard to notice at times and idk. maybe think about making it affect the lavarect instead
+    private void UpdateArrowSpriteColor()
+    {
+        Color color = graceTimer>=0f ? Color.White : arrowSpriteColor;
+
+        foreach (Component comp in Components)
+        {
+            if (comp is Image spr)
+            {
+                if (spr.Color == color) return;
+                spr.Color = color;
+            }
+        }
     }
 
     private Directions DetermineBoostDirection(Session.CoreModes mode) {
@@ -110,7 +132,7 @@ public class BoostHoney : Entity
         if (mode == Session.CoreModes.Hot) return Directions.Up;
         if (mode == (Session.CoreModes)0x64726F50) return Directions.Down;
         // past this point core mode is cold
-        if (!IsVertical) return placementDir;
+        if (!IsVertical()) return orientationDir;
         if (fallbackDir != Directions.Up) return fallbackDir;
         return Directions.Right;
     }
@@ -124,41 +146,49 @@ public class BoostHoney : Entity
         _ => Vector2.Zero
     };
 
-    private Vector2 DetermineTileJustification(Directions x) => (placementDir, x) switch {
-        (Directions.Up,    Directions.Up) =>     Vector2.Zero,
-        (Directions.Up,    _            ) => new Vector2( 1, -3),
-        (Directions.Left,  Directions.Up) => new Vector2(-2,  2),
-        (Directions.Right, Directions.Up) => new Vector2( 0,  2),
-        (_, _) => Vector2.Zero
+    private Vector2 DetermineTileJustification(Directions arrowDir) => orientationDir switch {
+        Directions.Up    when IsVertical(arrowDir)       =>     Vector2.Zero,
+        _                when IsVertical(orientationDir) => new Vector2( 1, -3),
+        Directions.Left  when IsVertical(arrowDir)       => new Vector2(-2,  2),
+        Directions.Right when IsVertical(arrowDir)       => new Vector2( 0,  2),
+        _ => Vector2.Zero
+    };
+
+    // uhh i made this its own function because i was gonna use it multiple times but then i removed the other time so now its just here ig.
+    private static Color[] GetLavaRectColors(Session.CoreModes mode) => mode switch {
+        Session.CoreModes.Hot  => RisingLava.Hot,
+        Session.CoreModes.Cold => [
+            Calc.HexToColor("#20d7f0"), // copied from RisingLava.Cold but changed color 0 to stand out less
+            Calc.HexToColor("#4ca2eb"),
+            Calc.HexToColor("#0151d0")
+        ],
+        (Session.CoreModes)0x64726F50 => [
+            Calc.HexToColor("#3dff47"),
+            Calc.HexToColor("#63d636"),
+            Calc.HexToColor("#2e9100")
+        ],
+        _ => [
+            Calc.HexToColor("#fcff33"),
+            Calc.HexToColor("#f2d729"),
+            Calc.HexToColor("#d19900")
+        ]
     };
 
     #region Components
 
     private void OnCoreChange(Session.CoreModes mode) {
-        Color[] colors = mode switch {
-            Session.CoreModes.Hot  => RisingLava.Hot,
-            Session.CoreModes.Cold => RisingLava.Cold,
-            (Session.CoreModes)0x64726F50 => [
-                Calc.HexToColor("#33ff3d"),
-                Calc.HexToColor("#62f229"),
-                Calc.HexToColor("#42d100")
-            ],
-            _ => [
-                Calc.HexToColor("#fcff33"),
-                Calc.HexToColor("#f2d729"),
-                Calc.HexToColor("#d19900")
-            ]
-        };
-
+        Color[] colors = GetLavaRectColors(mode);
+        
         lavarect.SurfaceColor = colors[1];
-        lavarect.EdgeColor = colors[1];
-        lavarect.CenterColor = colors[2];
+        lavarect.EdgeColor    = colors[1];
+        lavarect.CenterColor  = colors[2];
+
+        arrowSpriteColor = colors[0];
 
         Directions newdir = DetermineBoostDirection(mode);
         foreach (Component component in Components) {
             if (component is Image tile) {
                 tile.Texture = GFX.Game[$"objects/AmbrosiaHelper/boosthoney/{(int)newdir}"];
-                tile.Color = colors[0];
 
                 // This SUCKS
                 tile.Position -= DetermineTileJustification(boostDir);
@@ -176,7 +206,7 @@ public class BoostHoney : Entity
         lavarect.Position = Collider.Position;
     }
 
-    private bool StaticMover_IsRiding(Solid solid) => placementDir switch {
+    private bool StaticMover_IsRiding(Solid solid) => orientationDir switch {
         Directions.Up    => CollideCheckOutside(solid, Position + Vector2.UnitY),
         Directions.Down  => CollideCheckOutside(solid, Position - Vector2.UnitY),
         Directions.Left  => CollideCheckOutside(solid, Position + Vector2.UnitX),
@@ -185,7 +215,7 @@ public class BoostHoney : Entity
     };
 
     private bool StaticMover_IsRiding(JumpThru jumpThru) {
-        if (placementDir != Directions.Up) return false;
+        if (orientationDir != Directions.Up) return false;
         return CollideCheck(jumpThru, Position + Vector2.UnitY);
     }
 
@@ -219,13 +249,19 @@ public class BoostHoney : Entity
         //IL.Celeste.Player.OnCollideV -= Honey_OnCollideV;
     }
 
-    internal static void FuckassHookThing(Player self) {
-        foreach (BoostHoney bh in self.Scene.Tracker.GetEntities<BoostHoney>().Cast<BoostHoney>()) {
-            if (bh.graceTimer >= 0f) {
-                self.Speed += bh.speedVector;
+    internal static void FuckassHookThing(Player player)
+    {
+        foreach (BoostHoney bh in player.Scene.Tracker.GetEntities<BoostHoney>().Cast<BoostHoney>()) {
+            if (bh.graceTimer >= 0f)
+            {
+                player.Speed += bh.speedVector;
+                if (bh.speedVector.Y > 0f) player.varJumpTimer = 0f; // (Reset jump timer if you're moving downwards so the boost works better)
+
                 Audio.Play("event:/AmbrosiaHelper/honey_jump", bh.Center);
-                Audio.Play("event:/char/madeline/jump_super", self.Center);
-                self.launched = true;
+                Audio.Play("event:/char/madeline/jump_super", player.Center);
+                player.launched = true;
+
+                if (bh.resetGraceTimerOnJump) bh.graceTimer = 0f;
             }
         }
     }

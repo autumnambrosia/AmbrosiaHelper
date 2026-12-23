@@ -55,9 +55,9 @@ entities.AmbrosiaHelper/BoostHoney.attributes.name.useCoreMode=Use Core Mode
 entities.AmbrosiaHelper/BoostHoney.attributes.description.useCoreMode=i like my core mode dont turn me off :pleading: :pleading::pleading:
 
 entities.AmbrosiaHelper/BoostHoney.attributes.name.flipVertically=Flip Vertically
-entities.AmbrosiaHelper/BoostHoney.attributes.description.flipVertically=Flips the honey vertically. Useful if you're mapping with Gravity Helper.\n(This will only do anything if this is oriented to work on a floor.)
+entities.AmbrosiaHelper/BoostHoney.attributes.description.flipVertically=Flips the *arrow sprites* vertically. Useful if you're mapping with Gravity Helper, so that the arrows point in the same direction you move.\n(This will only do anything if this is oriented to attach to a floor or ceiling.)
 entities.AmbrosiaHelper/BoostHoney.attributes.name.graceTimer=Grace Timer
-entities.AmbrosiaHelper/BoostHoney.attributes.description.graceTimer=Lets the player still get a boost from this honey up to this long (in seconds) after leaving it.\nYou can think of this like a coyote timer, except without the actual coyote.
+entities.AmbrosiaHelper/BoostHoney.attributes.description.graceTimer=Lets the player still get a boost from this honey up to this long (in seconds) after leaving it.\nYou can think of this like a coyote timer, except without the actual coyote.\n\nYou can also control whether the grace timer gets consumed once the player jumps, so that the player can't use the boost multiple times.\nSetting this number to a negative value will consume the timer when the player jumps, while positive values will not consume the timer.\n(If the value is negative, the absolute value will be used for the timer.)
 
 ## Metal Bumper
 entities.AmbrosiaHelper/MetalBumper.placements.name.normal=Metal Bumper
