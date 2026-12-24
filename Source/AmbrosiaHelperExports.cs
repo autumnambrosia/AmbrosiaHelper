@@ -5,7 +5,7 @@ namespace Celeste.Mod.AmbrosiaHelper;
 public static class Exports
 {
     [ModExportName("AmbrosiaHelper.Pord")]
-    public static class PordUtils
+    public static class PordExports
     {
         /// <summary>
         /// This returns the value used for Pord in the Session.CoreModes enum.
@@ -13,6 +13,7 @@ public static class Exports
         /// </summary>
         public static int Pord => 0x64726F50;
 
+        /*
         /// <summary>
         /// This returns whether Pord mechanics have been enabled in the current map.
         /// </summary>
@@ -22,5 +23,6 @@ public static class Exports
             AmbrosiaMetadata md = AmbrosiaMetadata.TryGetMetadata(areadata);
             return md?.PordEnabled ?? false;
         }
+        */
     }
 }

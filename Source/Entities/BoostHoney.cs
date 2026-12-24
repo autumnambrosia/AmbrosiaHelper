@@ -130,7 +130,7 @@ public class BoostHoney : Entity
     private Directions DetermineBoostDirection(Session.CoreModes mode) {
         if (mode == Session.CoreModes.None || !useCoreMode) return fallbackDir;
         if (mode == Session.CoreModes.Hot) return Directions.Up;
-        if (mode == (Session.CoreModes)0x64726F50) return Directions.Down;
+        if (mode == COREMODE_PORD) return Directions.Down;
         // past this point core mode is cold
         if (!IsVertical()) return orientationDir;
         if (fallbackDir != Directions.Up) return fallbackDir;
@@ -162,7 +162,7 @@ public class BoostHoney : Entity
             Calc.HexToColor("#4ca2eb"),
             Calc.HexToColor("#0151d0")
         ],
-        (Session.CoreModes)0x64726F50 => [
+        COREMODE_PORD => [
             Calc.HexToColor("#3dff47"),
             Calc.HexToColor("#63d636"),
             Calc.HexToColor("#2e9100")

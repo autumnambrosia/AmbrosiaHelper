@@ -23,8 +23,91 @@
 	
 	<AmbrosiaHelper_antifakeheart path="objects/AmbrosiaHelper/antifakeheart/">
 		<Center/>
-		<Loop id="idle" path="" frames="0" />
-		<Loop id="spin" path="" frames="0*10,1-13" delay="0.1"/>
-		<Loop id="fastspin" path="" delay="0.1"/>
+		<Loop id="idle"     path="" frames="0"/>
+		<Loop id="spin"     path="" frames="0*10,1-13" delay="0.1"/>
+		<Loop id="fastspin" path=""                    delay="0.1"/>
 	</AmbrosiaHelper_antifakeheart>
+
+    <!-- Pord Entities -->
+
+    <AmbrosiaHelper_pord_fireball path="objects/AmbrosiaHelper/pord/fireball/" start="hot">
+        <Center/>
+
+        <Loop id="hot"  path="fire" frames="0-7"      delay="0.08"/>
+        <Loop id="ice"  path="ice"  frames="0*10,0-9" delay="0.08"/>
+        <Loop id="pord" path="pord" frames="0*5,0-8"  delay="0.08"/>
+        
+        <Anim id="shatter" path="ice_shatter" frames="0-5" delay="0.08"/>
+    </AmbrosiaHelper_pord_fireball>
+
+    <!-- ^ done *** v undone -->
+
+    <AmbrosiaHelper_pord_bumper path="objects/bumper/" start="idle">
+        <Center/>
+        <Anim id="on"   path="idle" frames="42-44" delay="0.06" goto="idle"/>
+        <Loop id="idle" path="idle" frames="0-33" delay="0.06"/>
+        <Anim id="hit"  path="idle" frames="34-42" delay="0.06" goto="off"/>
+        <Loop id="off"  path="idle" frames="42" delay="0.06"/>
+    </AmbrosiaHelper_pord_bumper>
+
+    <AmbrosiaHelper_pord_bumper_evil path="objects/bumper/" start="idle">
+        <Center/>
+        <Anim id="on"   path="evil" frames="40-42" delay="0.06" goto="idle"/>
+        <Loop id="idle" path="evil" frames="0-31" delay="0.06"/>
+        <Anim id="hit"  path="evil" frames="32-40" delay="0.06" goto="off"/>
+        <Loop id="off"  path="evil" frames="40" delay="0.06"/>
+    </AmbrosiaHelper_pord_bumper_evil>
+
+    <AmbrosiaHelper_pord_bumpBlockCenterIce path="objects/BumpBlockNew/" start="idle">
+        <Center/>
+        <Loop id="idle" path="ice_center" delay="0.1"/>
+    </bumpBlockCenterIce>
+    <AmbrosiaHelper_pord_bumpBlockCenterFire path="objects/BumpBlockNew/" start="idle">
+        <Center/>
+        <Loop id="idle" path="fire_center" delay="0.08"/>
+    </AmbrosiaHelper_pord_bumpBlockCenterFire>
+    <AmbrosiaHelper_pord_bounceCenter path="objects/BumpBlock/" start="hot">
+        <Center/>
+        <Anim id="hotWait"     path="center" frames="0-7" delay="0.08" goto="hotWaitLoop"/>
+        <Loop id="hotWaitLoop" path="center" frames="4-7" delay="0.08"/>
+        <Loop id="hot"         path="center" frames="8-12" delay="0.08"/>
+
+        <Anim id="iceWait"     path="center" frames="19-25" delay="0.08" goto="iceWaitLoop"/>
+        <Loop id="iceWaitLoop" path="center" frames="24-25" delay="0.08"/>
+        <Loop id="ice"         path="center" frames="13-18" delay="0.08"/>
+    </AmbrosiaHelper_pord_bounceCenter>
+
+    <AmbrosiaHelper_pord_coreFlipSwitch path="objects/coreFlipSwitch/" start="hot">
+        <Center/>
+
+        <Anim id="hot"        path="switch" frames="10-0" delay="0.08" goto="hotLoop"/>
+        <Loop id="hotLoop"    path="switch" frames="0-1" delay="0.08"/>
+        <Anim id="hotOff"     path="switch" frames="10-0,15-16" delay="0.08"/>
+        <Loop id="hotOffLoop" path="switch" frames="16" delay="0.08"/>
+
+        <Anim id="ice"        path="switch" frames="2-12" delay="0.08" goto="iceLoop"/>
+        <Loop id="iceLoop"    path="switch" frames="11-12" delay="0.08"/>
+        <Anim id="iceOff"     path="switch" frames="2-12,13-14" delay="0.08"/>
+        <Loop id="iceOffLoop" path="switch" frames="14" delay="0.08"/>
+    </AmbrosiaHelper_pord_coreFlipSwitch>
+
+    <AmbrosiaHelper_pord_wallBoosterTop path="objects/wallBooster/" start="hot">
+        <Loop id="hot"      path="fireTop" frames="0-7" delay="0.035"/>
+
+        <Anim id="ice"      path="iceTop" frames="0*10" delay="0.08" goto="ice,ice,ice,ice,ice,iceShine"/>
+        <Anim id="iceShine" path="iceTop" frames="0-4" delay="0.08" goto="ice"/>
+    </AmbrosiaHelper_pord_wallBoosterTop>
+    <AmbrosiaHelper_pord_wallBoosterMid path="objects/wallBooster/" start="hot">
+        <Loop id="hot"      path="fireMid" frames="0-7" delay="0.035"/>
+
+        <Anim id="ice"      path="iceMid" frames="0*10" delay="0.08" goto="ice,ice,ice,ice,ice,iceShine"/>
+        <Anim id="iceShine" path="iceMid" frames="0-4" delay="0.08" goto="ice"/>
+    </AmbrosiaHelper_pord_wallBoosterMid>
+    <AmbrosiaHelper_pord_wallBoosterBottom path="objects/wallBooster/" start="hot">
+        <Loop id="hot"      path="fireBottom" frames="0-7" delay="0.035"/>
+
+        <Anim id="ice"      path="iceBottom" frames="0*10" delay="0.08" goto="ice,ice,ice,ice,ice,iceShine"/>
+        <Anim id="iceShine" path="iceBottom" frames="0-4" delay="0.08" goto="ice"/>
+    </AmbrosiaHelper_pord_wallBoosterBottom>
+
 </Sprites>
