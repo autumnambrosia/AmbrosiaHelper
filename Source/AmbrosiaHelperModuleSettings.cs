@@ -1,6 +1,6 @@
 namespace Celeste.Mod.AmbrosiaHelper;
 
-public class AmbrosiaHelperModuleSettings : EverestModuleSettings {
+public class AmbrSettings : EverestModuleSettings {
     [SettingSubText("AmbrosiaHelper_IndicateAllCoreBlocks_desc")]
     public bool IndicateAllCoreBlocks { get; set; } = false;
 

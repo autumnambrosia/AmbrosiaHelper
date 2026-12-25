@@ -162,11 +162,7 @@ public class BoostHoney : Entity
             Calc.HexToColor("#4ca2eb"),
             Calc.HexToColor("#0151d0")
         ],
-        COREMODE_PORD => [
-            Calc.HexToColor("#3dff47"),
-            Calc.HexToColor("#63d636"),
-            Calc.HexToColor("#2e9100")
-        ],
+        COREMODE_PORD => PordColors,
         _ => [
             Calc.HexToColor("#fcff33"),
             Calc.HexToColor("#f2d729"),

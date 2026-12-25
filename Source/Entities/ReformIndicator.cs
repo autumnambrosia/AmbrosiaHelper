@@ -29,9 +29,10 @@ public class ReformIndicator : Entity {
         base.Awake(scene);
 
         // prevents duplicates w/ already placed indicator + mod setting enabled
-        if (!spawnedByModSetting && AmbrosiaHelperModule.Settings.IndicateAllCoreBlocks) RemoveSelf();
+        if (!spawnedByModSetting && AmbrModule.Settings.IndicateAllCoreBlocks) RemoveSelf();
 
         // ??
+        #warning fix this
         _ = Scene.Tracker.GetEntitiesTrackIfNeeded<BounceBlock>();
         block = CollideFirst<BounceBlock>();
         if (block is null) {RemoveSelf(); return;}
@@ -115,7 +116,7 @@ public class ReformIndicator : Entity {
 
     public static bool OnLoadEntity(Level level, LevelData levelData, Vector2 offset, EntityData entityData) {
         //|| entityData.Name == "AmbrosiaHelper/ChillingCoreBlock")
-        if (AmbrosiaHelperModule.Settings.IndicateAllCoreBlocks && entityData.Name == "bounceBlock") {
+        if (AmbrModule.Settings.IndicateAllCoreBlocks && entityData.Name == "bounceBlock") {
             level.Add(new ReformIndicator(new EntityData() {
                 Name = "AmbrosiaHelper/ReformIndicator",
                 Position = entityData.Position,

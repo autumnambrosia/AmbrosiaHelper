@@ -1,33 +1,37 @@
 ﻿using System;
+using MonoMod.ModInterop;
 
 namespace Celeste.Mod.AmbrosiaHelper;
 
-public class AmbrosiaHelperModule : EverestModule {
-    public static AmbrosiaHelperModule Instance { get; private set; }
+public class AmbrModule : EverestModule {
+    public static AmbrModule Instance { get; private set; }
 
-    public override Type SettingsType => typeof(AmbrosiaHelperModuleSettings);
-    public static AmbrosiaHelperModuleSettings Settings => (AmbrosiaHelperModuleSettings) Instance._Settings;
+    public override Type SettingsType => typeof(AmbrSettings);
+    public static AmbrSettings Settings => (AmbrSettings) Instance._Settings;
 
-    public override Type SessionType => typeof(AmbrosiaHelperModuleSession);
-    public static AmbrosiaHelperModuleSession Session => (AmbrosiaHelperModuleSession) Instance._Session;
+    public override Type SessionType => typeof(AmbrSession);
+    public static AmbrSession Session => (AmbrSession) Instance._Session;
 
-    public override Type SaveDataType => typeof(AmbrosiaHelperModuleSaveData);
-    public static AmbrosiaHelperModuleSaveData SaveData => (AmbrosiaHelperModuleSaveData) Instance._SaveData;
+    public override Type SaveDataType => typeof(AmbrSaveData);
+    public static AmbrSaveData SaveData => (AmbrSaveData) Instance._SaveData;
 
-    public AmbrosiaHelperModule() {
+    public AmbrModule() {
         Instance = this;
 #if DEBUG
-        Logger.SetLogLevel("AmbrosiaHelper", LogLevel.Verbose);
+        Logger.SetLogLevel("AmbrosiaHelper", LogLevel.Debug);
 #else
         Logger.SetLogLevel("AmbrosiaHelper", LogLevel.Info);
 #endif
     }
 
-    public override void Load() {
+    public override void Load()
+    {
         LifecycleMethods.OnLoad();
+        typeof(Exports.PordExports).ModInterop();
     }
 
-    public override void Unload() {
+    public override void Unload()
+    {
         LifecycleMethods.OnUnload();
     }
 }

@@ -61,7 +61,7 @@
     <AmbrosiaHelper_pord_bumpBlockCenterIce path="objects/BumpBlockNew/" start="idle">
         <Center/>
         <Loop id="idle" path="ice_center" delay="0.1"/>
-    </bumpBlockCenterIce>
+    </AmbrosiaHelper_pord_bumpBlockCenterIce>
     <AmbrosiaHelper_pord_bumpBlockCenterFire path="objects/BumpBlockNew/" start="idle">
         <Center/>
         <Loop id="idle" path="fire_center" delay="0.08"/>

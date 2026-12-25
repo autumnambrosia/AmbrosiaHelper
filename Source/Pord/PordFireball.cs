@@ -2,74 +2,65 @@ using Celeste.Mod.Entities;
 using Microsoft.Xna.Framework;
 using Monocle;
 using MonoMod;
+using System;
 
 namespace Celeste.Mod.AmbrosiaHelper.Pord;
 
 [CustomEntity("AmbrosiaHelper/Pord/Fireball")]
-public class PordFireBall : FireBall
+public class PordFireball : FireBall
 {
-    // intended both to track the session core mode and any "not core mode"/core mode override states
-    public enum CoreModes
+    private static readonly ParticleType P_PordTrail = new ParticleType(P_FireTrail)
     {
-        Default = 0,
-        Hot = 1,
-        Cold = 2,
-        Pord = PORD
-    }
+        Color = PordColors[0],
+        Color2 = PordColors[2]
+    };
 
-    private static ParticleType P_PordTrail = new ParticleType(P_FireTrail); // TODO make it
-
-    /*
-    // just found out the vanilla FireSpeed/IceSpeed constants dont even do anything lol
-    private const float PordSpeed = -45f;
-    private const float PordSpeedMult = -0.75f;
-    */
-
-    private CoreModes currentMode;
-    private readonly CoreModes coreOverride;
+    private AmbrSession.CoreModes currentMode;
+    private readonly AmbrSession.CoreModes coreOverride;
 
     private static float Mod(float a, float n) => ((a%n)+n)%n;
     
-    private T PordSelect<T>(object hot, object cold, object pord) => currentMode switch
+    private T PordSelect<T>(T hot, T cold, T pord) => currentMode switch
     {
-        CoreModes.Hot  => (T)hot,
-        CoreModes.Cold => (T)cold,
-        CoreModes.Pord => (T)pord,
+        AmbrSession.CoreModes.Hot  => hot,
+        AmbrSession.CoreModes.Cold => cold,
+        AmbrSession.CoreModes.Pord => pord,
         _ => default
     };
 
-    public PordFireBall(EntityData data, Vector2 offset) : this(
+    public PordFireball(EntityData data, Vector2 offset) : this(
         nodes:        data.NodesWithPosition(offset),
         amount:       data.Int("amount", 1),
         index:        0,
         offset:       data.Float("offset"),
         speedMult:    data.Float("speed", 1f),
-        coreOverride: data.Bool("notCoreMode") ? CoreModes.Cold : data.Enum<CoreModes>("coreOverride")
+        coreOverride: data.Bool("notCoreMode") ? AmbrSession.CoreModes.Cold : data.Enum<AmbrSession.CoreModes>("coreOverride")
     ) {}
 
-    public PordFireBall(Vector2[] nodes, int amount, int index, float offset, float speedMult, CoreModes coreOverride)
-        : base(nodes, amount, index, offset, speedMult, coreOverride == CoreModes.Cold)
+    public PordFireball(Vector2[] nodes, int amount, int index, float offset, float speedMult, AmbrSession.CoreModes coreOverride)
+        : base(nodes, amount, index, offset, speedMult, coreOverride == AmbrSession.CoreModes.Cold)
     {
         this.coreOverride = coreOverride;
 
-        if (coreOverride == CoreModes.Default)
+        if (coreOverride == AmbrSession.CoreModes.None)
         {
-            Get<CoreModeListener>().OnChange = OnPordChange;
+            Get<CoreModeListener>().OnChange = OnCoreModeListener;
         }
         else
         {
             Remove(Get<CoreModeListener>());
-            OnPordChange((Session.CoreModes)coreOverride);
+            currentMode = coreOverride;
+            OnCoreChange();
         }
     
         sprite = GFX.SpriteBank.CreateOn(sprite, "AmbrosiaHelper_pord_fireball");
 
-        // Two PlayerColliders get added in FireBall.ctor; there isn't much of a way to differentiate
-        // them here but we want to replace both of them anyway so we can just remove one twice
+        // Two PlayerColliders get added in FireBall.ctor; there isn't much of a way to
+        // differentiate them here so we just remove both of them then re-add both of them
         Remove(Get<PlayerCollider>());
         Remove(Get<PlayerCollider>());
         Add(new PlayerCollider(OnPlayer_Normal));
-		Add(new PlayerCollider(OnBounce, new Hitbox(16f, 6f, -8f, -3f)));
+		Add(new PlayerCollider(OnPlayer_BounceHitbox, new Hitbox(16f, 6f, -8f, -3f)));
     }
 
     [MonoModLinkTo("Monocle.Entity", "System.Void Added(Monocle.Scene)")]
@@ -79,7 +70,7 @@ public class PordFireBall : FireBall
 	{
 		Entity_Added(scene);
         
-        currentMode = (CoreModes)SceneAs<Level>().CoreMode;
+        currentMode = AmbrModule.Session.CoreMode;
 		speedMult = PordSelect<float>(1f, 0f, -0.5f);
 		sprite.Play(PordSelect<string>("hot", "ice", "pord"),
             restart:        false,
@@ -90,11 +81,11 @@ public class PordFireBall : FireBall
 		{
 			for (int i = 1; i < amount; i++)
 			{
-				Scene.Add(new PordFireBall(nodes, amount, i, offset, mult, coreOverride));
+				Scene.Add(new PordFireball(nodes, amount, i, offset, mult, coreOverride));
 			}
 		}
 
-		if (trackSfx is not null && currentMode == CoreModes.Hot)
+		if (trackSfx is not null && currentMode == AmbrSession.CoreModes.Hot)
 		{
 			PositionTrackSfx();
 			trackSfx.Play("event:/env/local/09_core/fireballs_idle");
@@ -117,7 +108,7 @@ public class PordFireBall : FireBall
 		percent += speed * speedMult * Engine.DeltaTime;
 		if (percent < 0f || percent >= 1f)
 		{
-			percent = Mod(percent, 1f); // TODO make modulo like. Work with negative numbers
+			percent = Mod(percent, 1f);
 			if (broken &&
                 nodes[^1] != nodes[0]) // reminder to myself that this check is here for circular loops (think DT-10)
 			{
@@ -133,7 +124,7 @@ public class PordFireBall : FireBall
 		Position = GetPercentPosition(percent);
 		PositionTrackSfx();
 
-		if (!broken && Scene.OnInterval(PordSelect<float>(0.05f, 0.08f, 0.06f)))
+		if (!broken && Scene.OnInterval(PordSelect<float>(0.05f, 0.08f, 0.035f)))
 		{
 			SceneAs<Level>().ParticlesBG.Emit(
                 type:          PordSelect<ParticleType>(P_FireTrail, P_IceTrail, P_PordTrail),
@@ -149,12 +140,12 @@ public class PordFireBall : FireBall
         if (broken) return;
         switch (currentMode)
         {
-            case CoreModes.Hot:
+            case AmbrSession.CoreModes.Hot:
             {
                 KillPlayer(player);
             }
             break;
-            case CoreModes.Cold:
+            case AmbrSession.CoreModes.Cold:
             {
                 if (player.Bottom > Y+4f) 
                 {
@@ -162,14 +153,42 @@ public class PordFireBall : FireBall
                 }
             }
             break;
-            case CoreModes.Pord:
+            case AmbrSession.CoreModes.Pord:
             {
-                player.PointBounce(Position);
+                CorePointBounce(player, Position);
                 Audio.Play("event:/game/09_core/iceball_break", Position); // TODO MAKE CUSTOM SFX
                 hitDir = (player.Center - Center).SafeNormalize();
                 hitWiggler.Start();
             }
             break;
+        }
+    }
+
+    // Just Player.PointBounce but it actually respects core inventory
+    internal static void CorePointBounce(Player p, Vector2 from)
+    {
+        if (p.StateMachine.State == Player.StDash)  p.StateMachine.State = 0;
+        if (p.StateMachine.State == Player.StBoost) p.CurrentBooster?.PlayerReleased();
+
+        if (!p.Inventory.NoRefills) p.RefillDash();
+        p.RefillStamina();
+
+        Vector2 vector = (p.Center - from).SafeNormalize();
+        if (vector.Y > -0.2f && vector.Y <= 0.4f) vector.Y = -0.2f;
+
+        p.Speed = vector * 220f;
+        p.Speed.X *= 1.5f;
+
+        if (MathF.Abs(p.Speed.X) < 100f)
+        {
+            if (p.Speed.X == 0f)
+            {
+                p.Speed.X = (0 - p.Facing) * 100f;
+            }
+            else
+            {
+                p.Speed.X = MathF.Sign(p.Speed.X) * 100f;
+            }
         }
     }
 
@@ -192,15 +211,13 @@ public class PordFireBall : FireBall
         }
     */
 
-    /*
     private void OnPlayer_BounceHitbox(Player player)
     {
-        if (currentMode == CoreModes.Cold &&
+        if (currentMode == AmbrSession.CoreModes.Cold &&
             !broken &&
             player.Bottom <= Y + 4f &&
             player.Speed.Y >= 0f)
 		{
-            // Player bounced on the top of an iceball
 			Audio.Play("event:/game/09_core/iceball_break", Position);
 			sprite.Play("shatter");
 			SceneAs<Level>().Particles.Emit(
@@ -214,13 +231,17 @@ public class PordFireBall : FireBall
 			player.Bounce(Y - 2f);
 		}
     }
-    */
 
-    private void OnPordChange(Session.CoreModes mode)
+    // We don't care about Level.CoreMode really, so scrap the argument here and just check our core mode
+    private void OnCoreModeListener(Session.CoreModes _)
     {
-        currentMode = (CoreModes)mode;
-        
-		if (!broken)
+        currentMode = AmbrModule.Session.CoreMode;
+        OnCoreChange();
+    }
+
+    private void OnCoreChange()
+    {
+        if (!broken)
 		{
 			sprite.Play(PordSelect<string>("hot", "ice", "pord"),
                 restart:        false,
@@ -230,7 +251,7 @@ public class PordFireBall : FireBall
 
 		if (index == 0 && trackSfx is not null)
 		{
-			if (currentMode != CoreModes.Hot)
+			if (currentMode != AmbrSession.CoreModes.Hot)
 			{
 				trackSfx.Stop();
 				return;

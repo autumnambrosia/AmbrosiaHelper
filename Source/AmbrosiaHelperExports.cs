@@ -8,21 +8,21 @@ public static class Exports
     public static class PordExports
     {
         /// <summary>
-        /// This returns the value used for Pord in the Session.CoreModes enum.
+        /// Returns the value used for Pord in the CoreModes enum.
         /// (This integer is also a representation of the string "Pord".)
         /// </summary>
         public static int Pord => 0x64726F50;
 
-        /*
         /// <summary>
-        /// This returns whether Pord mechanics have been enabled in the current map.
+        /// Returns the current core mode as an integer (since I don't think I can export enums).
+        /// None is 0; Hot is 1; Cold is 2; Pord is 1685221200 or 0x64726F50.
+        /// <seealso cref="Pord"/>
         /// </summary>
-        public static bool IsPordEnabled(Level level)
-        {
-            AreaData areadata = AreaData.Get(level.Session.Area);
-            AmbrosiaMetadata md = AmbrosiaMetadata.TryGetMetadata(areadata);
-            return md?.PordEnabled ?? false;
-        }
-        */
+        public static int GetCoreMode() => (int)AmbrModule.Session.CoreMode;
+
+        /// <summary>
+        /// Returns whether the current core mode is Pord.
+        /// </summary>
+        public static bool IsCoreModePord() => AmbrModule.Session.CoreMode == AmbrSession.CoreModes.Pord;
     }
 }

@@ -1,5 +1,5 @@
 namespace Celeste.Mod.AmbrosiaHelper;
 
-public class AmbrosiaHelperModuleSaveData : EverestModuleSaveData {
+public class AmbrSaveData : EverestModuleSaveData {
 
 }
