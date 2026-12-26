@@ -1,7 +1,6 @@
 using Celeste.Mod.Backdrops;
 using Microsoft.Xna.Framework;
 using Monocle;
-using System;
 
 namespace Celeste.Mod.AmbrosiaHelper.Pord;
 

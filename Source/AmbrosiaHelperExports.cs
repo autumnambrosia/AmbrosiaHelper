@@ -4,11 +4,14 @@ namespace Celeste.Mod.AmbrosiaHelper;
 
 public static class Exports
 {
+    /// <summary>
+    /// Some functions to hopefully make it easier for custom entities in other mods to support pord core mode.
+    /// </summary>
     [ModExportName("AmbrosiaHelper.Pord")]
     public static class PordExports
     {
         /// <summary>
-        /// Returns the value used for Pord in the CoreModes enum.
+        /// Returns the value used for Pord in the AmbrSession.CoreModes enum.
         /// (This integer is also a representation of the string "Pord".)
         /// </summary>
         public static int Pord => 0x64726F50;
