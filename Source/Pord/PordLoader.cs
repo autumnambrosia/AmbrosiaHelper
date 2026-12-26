@@ -4,40 +4,15 @@ using MonoMod.RuntimeDetour;
 using MonoMod.Cil;
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 
 namespace Celeste.Mod.AmbrosiaHelper.Pord;
 
 public static class PordLoader
 {
     // oughhhhhhh
-    /*
-    internal static Hook Level_CoreMode_get;
-    public delegate Session.CoreModes orig_Level_get_CoreMode();
-    public static Session.CoreModes get_Level_CoreMode(orig_Level_get_CoreMode orig) => AmbrModule.Session.CoreMode switch
-    {
-        AmbrSession.CoreModes.Pord => Session.CoreModes.None,
-        AmbrSession.CoreModes.None => orig(),
-        _ => (Session.CoreModes)AmbrModule.Session.CoreMode
-    };
-    */
+    internal static ILHook coreModeSetterHook;
 
-    internal static ILHook Level_CoreMode_set;
-
-    /*
-    internal delegate void orig_Level_set_CoreMode(Session.CoreModes value);
-    
-    internal static void set_Session_CoreMode(orig_Session_set_CoreMode orig, Session.CoreModes value)
-    {
-        AmbrModule.Session.CoreMode = (AmbrSession.CoreModes)value;
-        //Session.SetFlag("AmbrosiaHelper_pord", AmbrModule.Session.CoreMode == AmbrSession.CoreModes.Pord);
-        if ((int)value == PORD) value = Session.CoreModes.None;
-
-        orig(value);
-    }
-    */
-
-    internal static void set_Level_CoreMode(ILContext il)
+    internal static void Level_set_CoreMode(ILContext il)
     {
         ILCursor cursor = new ILCursor(il);
 
@@ -65,19 +40,11 @@ public static class PordLoader
     public static void Load()
     {   
         Everest.Events.Level.OnLoadEntity += OnLoadEntity;
-        //Everest.Events.Level.OnTransitionTo += OnTransitionTo;
         Everest.Events.Level.OnLoadBackdrop += OnLoadBackdrop;
-        //On.Celeste.UserIO.SaveRoutine += UserIO_SaveRoutine;
 
-        /*
-        Level_CoreMode_get = new Hook(
-            typeof(Level).GetProperty("CoreMode").GetGetMethod(),
-            typeof(PordLoader).GetMethod("get_Level_CoreMode", BindingFlags.Public | BindingFlags.Static)
-        );
-        */
-        Level_CoreMode_set = new ILHook(
+        coreModeSetterHook = new ILHook(
             typeof(Level).GetProperty("CoreMode").GetSetMethod(),
-            set_Level_CoreMode
+            Level_set_CoreMode
         );
     }
 
@@ -85,52 +52,36 @@ public static class PordLoader
     public static void Unload()
     {
         Everest.Events.Level.OnLoadEntity -= OnLoadEntity;
-        //Everest.Events.Level.OnTransitionTo -= OnTransitionTo;
         Everest.Events.Level.OnLoadBackdrop -= OnLoadBackdrop;
-        //On.Celeste.UserIO.SaveRoutine -= UserIO_SaveRoutine;
 
-        /*
-        Level_CoreMode_get?.Dispose();
-        Level_CoreMode_get = null;
-        */
-        Level_CoreMode_set?.Dispose();
-        Level_CoreMode_set = null;
+        coreModeSetterHook?.Dispose();
+        coreModeSetterHook = null;
     }
 
     private static readonly Dictionary<string, string> pordEntities = new()
     {
         /* Todo list:
         -core mode toggle?
+        -core mode trigger for pord
         -spinners
         -pord barrier. 
            this wouldn't replace a vanilla entity and would just be its own
            thing in lonn since firebarriers/iceblocks are separate anyway 
-        -also like pord heatwave, that's gonna be its own separate thing
-        -core mode trigger but pord
+        -ACTUALLY MAKE LOENN PLUGINS LOL
         */
         //{"wallBooster",  "AmbrosiaHelper/Pord/WallBooster"},
         //{"bounceBlock",  "AmbrosiaHelper/Pord/CoreBlock"},
         {"fireBall",     "AmbrosiaHelper/Pord/Fireball"},
         //{"bumper",       "AmbrosiaHelper/Pord/Bumper"},
-        //{"risingLava",   "AmbrosiaHelper/Pord/RisingLava"},
+        {"risingLava",   "AmbrosiaHelper/Pord/RisingLava"},
         //{"sandwichLava", "AmbrosiaHelper/Pord/SandwichLava"},
     };
-
-    /*
-    public static void OnTransitionTo(Level level, LevelData next, Vector2 direction)
-    {
-        level.Session.CoreMode = 
-            AmbrModule.Session.CoreMode == AmbrSession.CoreModes.Pord ?
-            Session.CoreModes.None :
-            (Session.CoreModes)AmbrModule.Session.CoreMode;
-    }
-    */
 
     public static bool OnLoadEntity(Level level, LevelData levelData, Vector2 offset, EntityData data)
     {
         if (CanIReplacePordEntities(level.Session.Area) && pordEntities.TryGetValue(data.Name, out string pordName))
         {
-            Logger.Info("AmbrosiaHelper/PordLoader", data.Name + " * " + pordName);
+            Logger.Debug("AmbrosiaHelper/PordLoader", data.Name + " * " + pordName);
             //data.Name = pordName; // This *should* work to get an EntityData that's the same as the original one with a different Name
             Level.LoadCustomEntity(new EntityData
             {
@@ -160,28 +111,11 @@ public static class PordLoader
 
     public static Backdrop OnLoadBackdrop(MapData map, BinaryPacker.Element child, BinaryPacker.Element above)
     {
-        if (CanIReplacePordEntities(map.Area) && child.Name.Equals("heatwave", StringComparison.OrdinalIgnoreCase))
+        if (CanIReplacePordEntities(map.Area) &&
+            child.Name.Equals("heatwave", StringComparison.OrdinalIgnoreCase))
         {
             return new PordHeatwave();
         }
         return null;
     }
-
-    /*
-    private static IEnumerator UserIO_SaveRoutine(On.Celeste.UserIO.orig_SaveRoutine orig, bool file, bool settings)
-    {
-        Fuckery();
-        yield return new SwapImmediately(orig(file, settings));
-
-        static void Fuckery()
-        {
-            if (SaveData.Instance.CurrentSession is not Session session) return;
-            if (session.CoreMode == COREMODE_PORD)
-            {
-                AmbrosiaHelperModule.Session.
-                session.CoreMode = Session.CoreModes.None;
-            }
-        }
-    }
-    */
 }

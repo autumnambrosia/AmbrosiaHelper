@@ -31,8 +31,7 @@ public class ReformIndicator : Entity {
         // prevents duplicates w/ already placed indicator + mod setting enabled
         if (!spawnedByModSetting && AmbrModule.Settings.IndicateAllCoreBlocks) RemoveSelf();
 
-        // ??
-        #warning fix this
+        // Apparently this can crash "sometimes"..? I can't replicate it.
         _ = Scene.Tracker.GetEntitiesTrackIfNeeded<BounceBlock>();
         block = CollideFirst<BounceBlock>();
         if (block is null) {RemoveSelf(); return;}
@@ -41,10 +40,11 @@ public class ReformIndicator : Entity {
         blockX = block.X;
         blockY = block.Y;
         Position = block.Position;
+        Collidable = false;
         //Collider = block.Collider;
 
         // i have to do this twice and add a coremodelistener to make the outline line up because the sprites for hot and cold mode are different
-        foreach (Image i in block.hotImages) {
+        foreach (Image i in block.hotImages){
             Rectangle cr = i.Texture.ClipRect;
             Image image = new Image(
                 GFX.Game["objects/AmbrosiaHelper/core_outline"].GetSubtexture(cr.X-582, cr.Y-2589, 8, 8) // magic number for the location of the sprite in the atlas

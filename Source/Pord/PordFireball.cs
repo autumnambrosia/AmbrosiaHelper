@@ -19,14 +19,7 @@ public class PordFireball : FireBall
     private readonly AmbrSession.CoreModes coreOverride;
 
     private static float Mod(float a, float n) => ((a%n)+n)%n;
-    
-    private T PordSelect<T>(T hot, T cold, T pord) => currentMode switch
-    {
-        AmbrSession.CoreModes.Hot  => hot,
-        AmbrSession.CoreModes.Cold => cold,
-        AmbrSession.CoreModes.Pord => pord,
-        _ => default
-    };
+    private T PordSelect<T>(T hot, T cold, T pord) => PordUtils.PordSelect<T>(currentMode, hot, cold, pord);
 
     public PordFireball(EntityData data, Vector2 offset) : this(
         nodes:        data.NodesWithPosition(offset),
