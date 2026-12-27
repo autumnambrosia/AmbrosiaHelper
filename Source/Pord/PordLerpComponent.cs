@@ -14,7 +14,7 @@ public class PordLerpComponent : Component
     internal readonly float approachSpeed;
 
     /// <summary>
-    /// Similar to <see cref="PordSelect"/>, but it selects between options depending on the current state of this <see cref="PordLerpComponent"/>.
+    /// Similar to <see cref="PordSelect"/>, but it lerps between options depending on the current state of this <see cref="PordLerpComponent"/>.
     /// </summary>
     public float LerpBtwn(float hot, float cold, float pord) => float.Lerp(
         PordSelect(this.lerpPointA, hot, cold, pord),

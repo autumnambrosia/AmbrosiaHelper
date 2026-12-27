@@ -11,7 +11,7 @@ public class PordRisingLava : RisingLava
     private AmbrSession.CoreModes currentMode;
     private readonly PordLerpComponent Lerp;
 
-    private Color[] GetColors(AmbrSession.CoreModes mode) => mode switch
+    internal static Color[] GetColors(AmbrSession.CoreModes mode) => mode switch
     {
         AmbrSession.CoreModes.Hot  => RisingLava.Hot,
         AmbrSession.CoreModes.Cold => RisingLava.Cold,
@@ -22,7 +22,7 @@ public class PordRisingLava : RisingLava
     public PordRisingLava(EntityData data, Vector2 offset) : this(data.Bool("intro", false)) {}
     public PordRisingLava(bool intro) : base(intro)
     {
-        Add(Lerp = new PordLerpComponent(approachSpeed: 4f));
+        Add(Lerp = new PordLerpComponent(approachSpeed: 3f));
         Get<CoreModeListener>().OnChange = OnCoreModeListener;
     }
 
@@ -30,13 +30,14 @@ public class PordRisingLava : RisingLava
     {
         base.Added(scene);
         currentMode = AmbrModule.Session.CoreMode;
+		loopSfx.Play("event:/AmbrosiaHelper/pord/rising_threat", "room_state", PordSelect(0f, 1f, 2f));
     }
 
     private void OnCoreModeListener(Session.CoreModes _)
 	{
 		//iceMode = mode == Session.CoreModes.Cold;
         currentMode = AmbrModule.Session.CoreMode;
-		loopSfx.Param("room_state", PordSelect(0f, 1f, 0f));
+		loopSfx.Param("room_state", PordSelect(0f, 1f, 2f));
 	}
 
     [MonoModLinkTo("Monocle.Entity", "System.Void Update()")]
@@ -86,7 +87,7 @@ public class PordRisingLava : RisingLava
 		bottomRect.CenterColor  = Color.Lerp(colorsA[2], colorsB[2], Lerp.lerp);
         bottomRect.Spikey           = Lerp.LerpBtwn(0f, 5f, 0f);
         bottomRect.UpdateMultiplier = Lerp.LerpBtwn(2f, 0f, 1f);
-        bottomRect.BigWaveAmplitude = Lerp.LerpBtwn(4f, 4f, 2f);
+        //bottomRect.BigWaveAmplitude = Lerp.LerpBtwn(4f, 4f, 0f);
         bottomRect.Fade = PordSelect(32f, 128f, 64f);
 	}
 }

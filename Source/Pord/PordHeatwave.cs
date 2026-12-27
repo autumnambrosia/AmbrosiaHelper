@@ -32,6 +32,7 @@ public class PordHeatwave : HeatWave
 	
 	// The logic here is that because there are three core modes, we can't just have a value from 0-1 to lerp between Hot and Cold;
 	// instead we keep the 0-1 lerp but change the endpoints of the lerp depending on the core mode.
+	// This is the same sort of logic present in <see cref="PordLerpComponent"/>, but Backdrops can't have components.
 	private AmbrSession.CoreModes particleLerpA;
 	private AmbrSession.CoreModes particleLerpB;
 

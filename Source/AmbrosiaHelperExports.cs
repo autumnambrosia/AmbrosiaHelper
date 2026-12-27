@@ -21,7 +21,7 @@ public static class Exports
         /// None is 0; Hot is 1; Cold is 2; Pord is 1685221200 or 0x64726F50.
         /// <seealso cref="Pord"/>
         /// </summary>
-        public static int GetCoreMode() => (int)AmbrModule.Session.CoreMode;
+        public static int GetCoreModeAsInt() => (int)AmbrModule.Session.CoreMode;
 
         /// <summary>
         /// Returns whether the current core mode is Pord.
