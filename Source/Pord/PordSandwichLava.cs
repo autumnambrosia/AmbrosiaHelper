@@ -23,11 +23,12 @@ public class PordSandwichLava : SandwichLava
     public override void Awake(Scene scene)
     {
         base.Awake(scene);
-		loopSfx.Play("event:/AmbrosiaHelper/pord/rising_threat", "room_state", PordSelect(0f, 1f, 2f));
+		loopSfx.Play("event:/AmbrosiaHelper/pord/rising_threat", "room_state", PordSelect(0f, 1f, 2f)); // TODO make sfx
 
-        scene.Add(topSolid = new NegaBlock(Position + topRect.Position, topRect.Width, topRect.Height));
-        scene.Add(bottomSolid = new NegaBlock(Position + bottomRect.Position, bottomRect.Width, bottomRect.Height));
+        scene.Add(topSolid = new NegaBlock(Position + topRect.Position - Vector2.UnitY, topRect.Width, topRect.Height));
+        scene.Add(bottomSolid = new NegaBlock(Position + bottomRect.Position + Vector2.UnitY, bottomRect.Width, bottomRect.Height));
         topSolid.Visible = bottomSolid.Visible = false;
+        topSolid.Collidable = bottomSolid.Collidable = AmbrModule.Session.CoreMode == AmbrSession.CoreModes.Pord;
     }
 
     private void OnCoreModeListener(Session.CoreModes _)
@@ -46,13 +47,13 @@ public class PordSandwichLava : SandwichLava
 	{
 		if (Scene is not Level level) return;
 		delay -= Engine.DeltaTime;
-		X = level.Camera.X;
+		topSolid.X = bottomSolid.X = this.X = level.Camera.X;
 		Entity_Update();
 
 		Visible = true;
 		if (Waiting)
 		{
-			Y = Calc.Approach(base.Y, centerY, Engine.DeltaTime*128f);
+			Y = Calc.Approach(Y, centerY, Engine.DeltaTime*128f);
 			loopSfx.Param("rising", 0f);
 
 			Player player = Scene.Tracker.GetEntity<Player>();
@@ -69,9 +70,9 @@ public class PordSandwichLava : SandwichLava
 			loopSfx.Param("rising", 1f);
             
             float yVel = PordSelect(-20f, 20f, 0f) * Engine.DeltaTime;
-            Y += yVel;
-            topRect.Position.Y += yVel;
-            bottomRect.Position.Y += yVel;
+            this.Y += yVel;
+            topSolid.Y += yVel;
+            bottomSolid.Y += yVel;
 		}
 
 		topRect.Position.Y = Calc.Approach(topRect.Position.Y,

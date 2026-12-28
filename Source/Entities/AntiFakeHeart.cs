@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Celeste.Mod.Entities;
 using Celeste.Mod.Roslyn.ModLifecycleAttributes;
 using Microsoft.Xna.Framework;
@@ -72,7 +73,7 @@ public class AntiFakeHeart(EntityData data, Vector2 offset) : FakeHeart(data, of
 
     private static void SynchronizeHearts(Scene scene)
     {
-        foreach (AntiFakeHeart afh in scene.Tracker.GetEntities<AntiFakeHeart>())
+        foreach (AntiFakeHeart afh in scene.Tracker.GetEntities<AntiFakeHeart>().Cast<AntiFakeHeart>())
         {
             afh.collected = false;
         }
@@ -80,7 +81,7 @@ public class AntiFakeHeart(EntityData data, Vector2 offset) : FakeHeart(data, of
 
     private void SynchronizeHearts()
     {
-        foreach (AntiFakeHeart afh in Scene.Tracker.GetEntities<AntiFakeHeart>())
+        foreach (AntiFakeHeart afh in Scene.Tracker.GetEntities<AntiFakeHeart>().Cast<AntiFakeHeart>())
         {
             afh.collected = (afh == this);
         }

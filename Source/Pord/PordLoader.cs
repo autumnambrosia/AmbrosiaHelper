@@ -1,9 +1,11 @@
 using Celeste.Mod.AmbrosiaHelper.Misc;
 using Celeste.Mod.Roslyn.ModLifecycleAttributes;
 using Microsoft.Xna.Framework;
+using Monocle;
 using MonoMod.RuntimeDetour;
 using MonoMod.Cil;
 using System;
+using System.Collections;
 using System.Collections.Generic;
 
 namespace Celeste.Mod.AmbrosiaHelper.Pord;
@@ -13,30 +15,56 @@ public static class PordLoader
     [OnLoad]
     public static void Load()
     {   
+        Everest.Events.Level.OnLoadEntity += OnLoadEntity;
+        Everest.Events.Level.OnLoadBackdrop += OnLoadBackdrop;
+
         coreModeSetterHook = new ILHook(
             typeof(Level).GetProperty("CoreMode").GetSetMethod(),
             Level_set_CoreMode
         );
 
-        Everest.Events.Level.OnLoadEntity += OnLoadEntity;
-        Everest.Events.Level.OnLoadBackdrop += OnLoadBackdrop;
-
         Everest.Events.Player.OnRegisterStates += RegisterPlayerStates;
+    }
+
+    [OnLoadContent]
+    public static void LoadContent(bool firstLoad)
+    {
+        P_Destabilize = new ParticleType
+        {
+            SourceChooser = new Chooser<MTexture>([
+                GFX.Game["particles/blob"],
+                GFX.Game["particles/circle"],
+                GFX.Game["particles/AmbrosiaHelper/blob7dither"],
+                GFX.Game["particles/AmbrosiaHelper/blob5dither"]
+            ]),
+            Color = Calc.HexToColor("#78df5e"),
+            Color2 = Calc.HexToColor("#95af59"),
+            ColorMode = ParticleType.ColorModes.Blink,
+            FadeMode = ParticleType.FadeModes.InAndOut,
+            SpeedMin = 25f,
+            SpeedMax = 50f,
+            Direction = MathF.Tau / -4f,
+            DirectionRange = MathF.Tau / 12f,
+            LifeMin = 0.4f,
+            LifeMax = 1.2f,
+            Size = 1f,
+            ScaleOut = true // ?
+        };
     }
 
     [OnUnload]
     public static void Unload()
     {
-        coreModeSetterHook?.Dispose();
-        coreModeSetterHook = null;
-
         Everest.Events.Level.OnLoadEntity -= OnLoadEntity;
         Everest.Events.Level.OnLoadBackdrop -= OnLoadBackdrop;
+
+        coreModeSetterHook?.Dispose();
+        coreModeSetterHook = null;
 
         Everest.Events.Player.OnRegisterStates -= RegisterPlayerStates;
     }
 
-    #region Important Hooks
+    #region Hooks
 
     internal static ILHook coreModeSetterHook;
 
@@ -66,14 +94,15 @@ public static class PordLoader
 
     #endregion
 
-    #region Pord Versions of Entities
+    #region Pord Entities
 
     /* Todo list:
 
         Classes that are unfinished
         -Fireballs: Make lonn plugin, sprites, sfx
         -Rising Lava: lonn plugin, sfx
-        -Sandwich Lava: Make it
+        -Sandwich Lava: lonn plugin, sfx, see if you can figure out the bug where it like doesnt have the solid there for some reason
+        -Bumpers: everything (especially player state tho)
 
         Classes that aren't in the list below
         -Core mode toggle
@@ -90,7 +119,7 @@ public static class PordLoader
         //{"wallBooster",  "AmbrosiaHelper/Pord/WallBooster"},
         //{"bounceBlock",  "AmbrosiaHelper/Pord/CoreBlock"},
         {"fireBall",     "AmbrosiaHelper/Pord/Fireball"},
-        //{"bumper",       "AmbrosiaHelper/Pord/Bumper"},
+        {"bumper",       "AmbrosiaHelper/Pord/Bumper"},
         {"risingLava",   "AmbrosiaHelper/Pord/RisingLava"},
         {"sandwichLava", "AmbrosiaHelper/Pord/SandwichLava"},
     };
@@ -125,6 +154,7 @@ public static class PordLoader
         if (CanIReplacePordEntities() &&
             child.Name.Equals("heatwave", StringComparison.OrdinalIgnoreCase))
         {
+            Logger.Debug("AmbrosiaHelper/PordLoader", "Loaded PordHeatWave");
             return new PordHeatwave();
         }
         return null;
@@ -136,14 +166,37 @@ public static class PordLoader
 
     public static int StDestabilize { get; private set; } = -1;
 
+    internal static ParticleType P_Destabilize;
+
     public static void RegisterPlayerStates(Player player)
     {
+        /*
         StDestabilize = player.AddState("AmbrosiaHelper_Destabilize",
             DestabilizeUpdate, DestabilizeCoroutine, DestabilizeBegin, DestabilizeEnd
         );
+        */
     }
 
     public static int DestabilizeUpdate(Player player)
+    {
+        (player.Scene as Level).Particles.Emit(
+            type:     P_Destabilize,
+            position: player.Position
+        );
+        return StDestabilize;
+    }
+
+    public static IEnumerator DestabilizeCoroutine(Player player)
+    {
+        yield return null;
+    }
+
+    public static void DestabilizeBegin(Player player)
+    {
+        
+    }
+
+    public static void DestabilizeEnd(Player player)
     {
         
     }

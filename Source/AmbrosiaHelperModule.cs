@@ -30,6 +30,11 @@ public class AmbrModule : EverestModule {
         typeof(Exports.PordExports).ModInterop();
     }
 
+    public override void LoadContent(bool firstLoad)
+    {
+        LifecycleMethods.OnLoadContent(firstLoad);
+    }
+
     public override void Unload()
     {
         LifecycleMethods.OnUnload();
