@@ -24,6 +24,20 @@ public static class PordLoader
         );
 
         Everest.Events.Player.OnRegisterStates += RegisterPlayerStates;
+        IL.Celeste.Player.Render += Player_Render; /* Hook to set sprite color to green, because otherwise it'll reset every frame */
+    }
+
+    [OnUnload]
+    public static void Unload()
+    {
+        Everest.Events.Level.OnLoadEntity -= OnLoadEntity;
+        Everest.Events.Level.OnLoadBackdrop -= OnLoadBackdrop;
+
+        coreModeSetterHook?.Dispose();
+        coreModeSetterHook = null;
+
+        Everest.Events.Player.OnRegisterStates -= RegisterPlayerStates;
+        IL.Celeste.Player.Render -= Player_Render;
     }
 
     [OnLoadContent]
@@ -50,18 +64,6 @@ public static class PordLoader
             Size = 1f,
             ScaleOut = true // ?
         };
-    }
-
-    [OnUnload]
-    public static void Unload()
-    {
-        Everest.Events.Level.OnLoadEntity -= OnLoadEntity;
-        Everest.Events.Level.OnLoadBackdrop -= OnLoadBackdrop;
-
-        coreModeSetterHook?.Dispose();
-        coreModeSetterHook = null;
-
-        Everest.Events.Player.OnRegisterStates -= RegisterPlayerStates;
     }
 
     #region Hooks
@@ -199,6 +201,32 @@ public static class PordLoader
     public static void DestabilizeEnd(Player player)
     {
         
+    }
+
+    internal static void Player_Render(ILContext il)
+    {
+        ILCursor cursor = new ILCursor(il);
+
+        // Maybe I should be TryGotoingNextBestFit or something because people hook
+        // this method a lot but like I looked at il hook viewer it's fiiiiiinee—💥
+        if (!cursor.TryGotoNext(MoveType.After,
+            i => i.MatchStfld<GraphicsComponent>("Color"),
+            i => i.MatchLdarg0(),
+            i => i.MatchLdfld<Player>("reflection")
+        ))
+            throw new HookException(il);
+
+        cursor.Index--;
+        cursor.EmitDelegate(SetSpriteColor);
+
+        static Player SetSpriteColor(Player player)
+        {
+            if (player.StateMachine.State == StDestabilize)
+            {
+                player.Sprite.Color = Color.Green;
+            }
+            return player;
+        }
     }
 
     #endregion
