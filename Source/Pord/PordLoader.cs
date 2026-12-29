@@ -66,7 +66,7 @@ public static class PordLoader
         };
     }
 
-    #region Hooks
+    #region Miscellaneous Hooks
 
     internal static ILHook coreModeSetterHook;
 
@@ -106,9 +106,15 @@ public static class PordLoader
         -Sandwich Lava: lonn plugin, sfx, see if you can figure out the bug where it like doesnt have the solid there for some reason
         -Bumpers: everything (especially player state tho)
 
+        Classes that haven't been created yet but i sorta have ideas for how it'll go
+        -Wall Booster [+ coyote wall boosters in fire mode]
+
+        I dont even know what to do for these yet
+        -Core Block
+
         Classes that aren't in the list below
         -Core mode toggle
-        -Core mode trigger
+        -Core mode trigger like the one in everest that lets you set it to pord
         -Core mode spinners
         -Pord barrier. 
          > this wouldn't replace a vanilla entity and would just be its own
@@ -168,7 +174,7 @@ public static class PordLoader
 
     public static int StDestabilize { get; private set; } = -1;
 
-    internal static ParticleType P_Destabilize;
+    internal static ParticleType P_Destabilize; // Set in PordLoader.LoadContent
 
     public static void RegisterPlayerStates(Player player)
     {
@@ -219,7 +225,7 @@ public static class PordLoader
         cursor.Index--;
         cursor.EmitDelegate(SetSpriteColor);
 
-        static Player SetSpriteColor(Player player)
+        static Player SetSpriteColor(Player player) 
         {
             if (player.StateMachine.State == StDestabilize)
             {

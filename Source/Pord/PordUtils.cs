@@ -26,7 +26,7 @@ internal static class PordUtils
     internal static T PordSelect<T>(T hot, T cold, T pord) => PordSelect<T>(AmbrModule.Session.CoreMode, hot, cold, pord);
 
     /// <summary>
-    /// Selects betweem either <c>hot</c>, <c>cold</c>, or <c>pord</c> depending on the state of <c>mode</c>.
+    /// Selects between either <c>hot</c>, <c>cold</c>, or <c>pord</c> depending on the state of <c>mode</c>.
     /// </summary>
     internal static T PordSelect<T>(AmbrSession.CoreModes mode, T hot, T cold, T pord) => mode switch
     {
