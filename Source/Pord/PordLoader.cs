@@ -24,6 +24,7 @@ public static class PordLoader
         );
 
         Everest.Events.Player.OnRegisterStates += RegisterPlayerStates;
+        IL.Celeste.Player.NormalUpdate += Player_NormalUpdate; /* Hook for pord physics (like ice physics but pord) */
         IL.Celeste.Player.Render += Player_Render; /* Hook to set sprite color to green, because otherwise it'll reset every frame */
     }
 
@@ -37,6 +38,7 @@ public static class PordLoader
         coreModeSetterHook = null;
 
         Everest.Events.Player.OnRegisterStates -= RegisterPlayerStates;
+        IL.Celeste.Player.NormalUpdate -= Player_NormalUpdate;
         IL.Celeste.Player.Render -= Player_Render;
     }
 
@@ -92,6 +94,26 @@ public static class PordLoader
             /* anything else i might want to do here... */
             return value == COREMODE_PORD ? Session.CoreModes.None : value;
         }
+    }
+
+    internal static void Player_NormalUpdate(ILContext il)
+    {
+        ILCursor cursor = new ILCursor(il);
+
+        // Maybe change this to emit at like ~IL_050a instead of IL_0477
+        if (!cursor.TryGotoNext(MoveType.Before,
+            i => i.MatchLdarg0(),
+            i => i.MatchLdfld<Player>("level"),
+            i => i.MatchCallvirt<Level>("get_CoreMode")
+        ))
+            throw new HookException(il);
+
+        cursor.EmitLdloc(5);
+        cursor.EmitDelegate(FrictionMultiplier);
+        cursor.EmitMul();
+        cursor.EmitStloc(5);
+
+        static float FrictionMultiplier() => AmbrModule.Session.CoreMode == AmbrSession.CoreModes.Pord ? 2f : 1f;
     }
 
     #endregion

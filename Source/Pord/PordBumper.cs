@@ -11,7 +11,7 @@ public class PordBumper : Bumper
 {
     //private readonly bool isStatic;
     private readonly AmbrSession.CoreModes coreOverride; // do i need this?
-    private readonly bool isCoreSfx; // TODO make this like, work?
+    private readonly bool useCoreSfx; // TODO make this like, work?
 
     private AmbrSession.CoreModes currentMode;
 
@@ -23,16 +23,18 @@ public class PordBumper : Bumper
     public PordBumper(EntityData data, Vector2 offset) : this(
         position:     data.Position + offset,
         node:         data.FirstNodeNullable(),
-        isStatic:     data.Bool("isStatic"),
-        coreOverride: data.Enum<AmbrSession.CoreModes>("coreOverride")
+        isStatic:     data.Bool("isStatic", false),
+        coreOverride: data.Enum<AmbrSession.CoreModes>("coreOverride", AmbrSession.CoreModes.None),
+        useCoreSfx:   data.Bool("useCoreSfx", true)
     ) {}
 
-    public PordBumper(Vector2 position, Vector2? node, bool isStatic, AmbrSession.CoreModes coreOverride) : base(position, node)
+    public PordBumper(Vector2 position, Vector2? node, bool isStatic, AmbrSession.CoreModes coreOverride, bool useCoreSfx) : base(position, node)
     {
         Get<PlayerCollider>().OnCollide = OnPlayerCollider;
         Add(spritePord = GFX.SpriteBank.Create("AmbrosiaHelper_pord_bumper"));
         if (isStatic) Remove(sine);
 
+        this.useCoreSfx = useCoreSfx;
         this.coreOverride = coreOverride;
         if (coreOverride == AmbrSession.CoreModes.None)
         {
