@@ -7,6 +7,7 @@ using MonoMod.Cil;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
 
 namespace Celeste.Mod.AmbrosiaHelper.Pord;
 
@@ -15,37 +16,53 @@ public static class PordLoader
     [OnLoad]
     public static void Load()
     {   
+        // Replacing vanilla entities.
         Everest.Events.Level.OnLoadEntity += OnLoadEntity;
         Everest.Events.Level.OnLoadBackdrop += OnLoadBackdrop;
 
+        // More general hooks.
         coreModeSetterHook = new ILHook(
             typeof(Level).GetProperty("CoreMode").GetSetMethod(),
             Level_set_CoreMode
         );
-
-        Everest.Events.Player.OnRegisterStates += RegisterPlayerStates;
         IL.Celeste.Player.NormalUpdate += Player_NormalUpdate; /* Hook for pord physics (like ice physics but pord) */
-        IL.Celeste.Player.Render += Player_Render; /* Hook to set sprite color to green, because otherwise it'll reset every frame */
+
+        origLoadLevelCoreModeHook = new ILHook(                /* Set level core mode to session core mode on retry */
+            typeof(Level).GetMethod("orig_LoadLevel", BindingFlags.Public | BindingFlags.Instance),
+            Level_orig_LoadLevel
+        );
+        Everest.Events.Level.OnTransitionTo += OnTransitionTo; /* Set session core mode (for retries/s+q) */
+
+        // Player states
+        Everest.Events.Player.OnRegisterStates += RegisterPlayerStates;
+        IL.Celeste.Player.Render += Player_Render; /* StDestabilize; hook to set sprite color to green, because otherwise it'll reset every frame */
     }
 
     [OnUnload]
     public static void Unload()
     {
+        // Replacing vanilla entities.
         Everest.Events.Level.OnLoadEntity -= OnLoadEntity;
         Everest.Events.Level.OnLoadBackdrop -= OnLoadBackdrop;
 
+        // More general hooks.
         coreModeSetterHook?.Dispose();
         coreModeSetterHook = null;
-
-        Everest.Events.Player.OnRegisterStates -= RegisterPlayerStates;
         IL.Celeste.Player.NormalUpdate -= Player_NormalUpdate;
+
+        origLoadLevelCoreModeHook?.Dispose();
+        origLoadLevelCoreModeHook = null;
+        Everest.Events.Level.OnTransitionTo -= OnTransitionTo;
+
+        // Player states
+        Everest.Events.Player.OnRegisterStates -= RegisterPlayerStates;
         IL.Celeste.Player.Render -= Player_Render;
     }
 
     [OnLoadContent]
     public static void LoadContent(bool firstLoad)
     {
-        P_Destabilize = new ParticleType
+        P_DestabilizeGas = new ParticleType
         {
             SourceChooser = new Chooser<MTexture>([
                 GFX.Game["particles/blob"],
@@ -68,7 +85,7 @@ public static class PordLoader
         };
     }
 
-    #region Miscellaneous Hooks
+    #region General Hooks
 
     internal static ILHook coreModeSetterHook;
 
@@ -113,7 +130,38 @@ public static class PordLoader
         cursor.EmitMul();
         cursor.EmitStloc(5);
 
-        static float FrictionMultiplier() => AmbrModule.Session.CoreMode == AmbrSession.CoreModes.Pord ? 2f : 1f;
+        static float FrictionMultiplier() => AmbrModule.Session.CoreMode == AmbrSession.CoreModes.Pord ? 2.5f : 1f;
+    }
+    
+    internal static ILHook origLoadLevelCoreModeHook;
+
+    internal static void Level_orig_LoadLevel(ILContext il)
+    {
+        ILCursor cursor = new ILCursor(il);
+
+        /*
+        IL_032e: ldarg.0
+        IL_032f: ldfld class Celeste.Session Celeste.Level::Session
+        IL_0334: ldfld valuetype Celeste.Session/CoreModes Celeste.Session::CoreMode
+        */
+        if (!cursor.TryGotoNext(MoveType.After,
+            i => i.MatchLdarg0(),
+            i => i.MatchLdfld<Level>("Session"),
+            i => i.MatchLdfld<Session>("CoreMode")
+        ))
+            throw new HookException(il);
+        
+        cursor.EmitDelegate(ReplaceCoreMode);
+
+        static Session.CoreModes ReplaceCoreMode(Session.CoreModes mode) =>
+            AmbrModule.Session.SessionCoreMode == AmbrSession.CoreModes.Pord ?
+            COREMODE_PORD :
+            mode;
+    }
+
+    internal static void OnTransitionTo(Level level, LevelData next, Vector2 direction)
+    {
+        AmbrModule.Session.SessionCoreMode = AmbrModule.Session.CoreMode;
     }
 
     #endregion
@@ -149,7 +197,7 @@ public static class PordLoader
         //{"wallBooster",  "AmbrosiaHelper/Pord/WallBooster"},
         //{"bounceBlock",  "AmbrosiaHelper/Pord/CoreBlock"},
         {"fireBall",     "AmbrosiaHelper/Pord/Fireball"},
-        {"bumper",       "AmbrosiaHelper/Pord/Bumper"},
+        {"bigSpinner",   "AmbrosiaHelper/Pord/Bumper"},
         {"risingLava",   "AmbrosiaHelper/Pord/RisingLava"},
         {"sandwichLava", "AmbrosiaHelper/Pord/SandwichLava"},
     };
@@ -158,6 +206,7 @@ public static class PordLoader
 
     public static bool OnLoadEntity(Level level, LevelData levelData, Vector2 offset, EntityData data)
     {
+        Logger.Debug("AmbrosiaHelper/PordLoader", data.Name + " ;");
         if (CanIReplacePordEntities() && pordEntities.TryGetValue(data.Name, out string pordName))
         {
             Logger.Debug("AmbrosiaHelper/PordLoader", data.Name + " * " + pordName);
@@ -196,39 +245,56 @@ public static class PordLoader
 
     public static int StDestabilize { get; private set; } = -1;
 
-    internal static ParticleType P_Destabilize; // Set in PordLoader.LoadContent
+    internal static ParticleType P_DestabilizeGas; // Set in PordLoader.LoadContent
 
     public static void RegisterPlayerStates(Player player)
     {
-        /*
-        StDestabilize = player.AddState("AmbrosiaHelper_Destabilize",
-            DestabilizeUpdate, DestabilizeCoroutine, DestabilizeBegin, DestabilizeEnd
+        StDestabilize = player.AddState("Destabilize@AmbrosiaHelper",
+            DestabilizeUpdate, null, DestabilizeBegin, DestabilizeEnd
         );
-        */
     }
 
     public static int DestabilizeUpdate(Player player)
     {
         (player.Scene as Level).Particles.Emit(
-            type:     P_Destabilize,
-            position: player.Position
+            type:     P_DestabilizeGas,
+            position: player.Position + new Vector2(0f, -4f)
         );
+
+        // player collides with ceiling
+        if (player.CollideCheck<Solid>(player.Position - Vector2.UnitY))
+        {
+            player.Speed.Y = 160f;
+            if (Input.MoveY.Value == 1) player.Speed.Y *= 1.75f;
+            Audio.Play("event:/game/general/spring", player.Position);
+        }
+
+        // player collides with wall
+        if (player.CollideCheck<Solid>(player.Position + new Vector2(-2f, 0f)) ||
+            player.CollideCheck<Solid>(player.Position + new Vector2( 2f, 0f))) player.Speed.X *= 1.1f;
+
+        if (player.Speed.Y <= -220f) return Player.StNormal;
+        player.Speed.Y -= 10f;
+
         return StDestabilize;
     }
 
+    /*
     public static IEnumerator DestabilizeCoroutine(Player player)
     {
         yield return null;
     }
+    */
 
     public static void DestabilizeBegin(Player player)
     {
-        
+        player.Sprite.Play("fallSlow");
+        // have some sfx event instance thing that like loops then you stop it in DestabilizeEnd?
     }
 
     public static void DestabilizeEnd(Player player)
     {
-        
+        Audio.Play("event:/game/04_cliffside/greenbooster_reappear", player.Position); // placeholder
     }
 
     internal static void Player_Render(ILContext il)
@@ -251,7 +317,7 @@ public static class PordLoader
         {
             if (player.StateMachine.State == StDestabilize)
             {
-                player.Sprite.Color = Color.Green;
+                player.Sprite.Color = Color.Lime;
             }
             return player;
         }

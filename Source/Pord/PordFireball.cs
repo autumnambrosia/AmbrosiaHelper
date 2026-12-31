@@ -19,7 +19,7 @@ public class PordFireball : FireBall
     private readonly AmbrSession.CoreModes coreOverride;
 
     private static float Mod(float a, float n) => ((a%n)+n)%n;
-    private T PordSelect<T>(T hot, T cold, T pord) => PordUtils.PordSelect<T>(currentMode, hot, cold, pord);
+    private T PordSelect<T>(T hot, T cold, T pord) => PordUtils.PordSelect<T>(currentMode, hot, cold, pord) ?? hot;
 
     public PordFireball(EntityData data, Vector2 offset) : this(
         nodes:        data.NodesWithPosition(offset),
@@ -64,8 +64,10 @@ public class PordFireball : FireBall
 		Entity_Added(scene);
         
         currentMode = AmbrModule.Session.CoreMode;
-		speedMult = PordSelect<float>(1f, 0f, -0.5f);
-		sprite.Play(PordSelect<string>("hot", "ice", "pord"),
+        if (currentMode == AmbrSession.CoreModes.None) currentMode = AmbrSession.CoreModes.Hot;
+        
+		speedMult = PordSelect(1f, 0f, -0.5f);
+		sprite.Play(PordSelect("hot", "ice", "pord"),
             restart:        false,
             randomizeFrame: true
         );
@@ -97,7 +99,7 @@ public class PordFireball : FireBall
 		}
 		Entity_Update();
         
-		speedMult = Calc.Approach(speedMult, PordSelect<float>(1f, 0.5f, -0.75f), 2f * Engine.DeltaTime);
+		speedMult = Calc.Approach(speedMult, PordSelect(1f, 0.5f, -0.75f), 2f * Engine.DeltaTime);
 		percent += speed * speedMult * Engine.DeltaTime;
 		if (percent < 0f || percent >= 1f)
 		{
@@ -107,7 +109,7 @@ public class PordFireball : FireBall
 			{
 				broken = false;
 				Collidable = true;
-				sprite.Play(PordSelect<string>("hot", "ice", "pord"),
+				sprite.Play(PordSelect("hot", "ice", "pord"),
                     restart:        false,
                     randomizeFrame: true
                 );
@@ -120,7 +122,7 @@ public class PordFireball : FireBall
 		if (!broken && Scene.OnInterval(PordSelect<float>(0.05f, 0.08f, 0.035f)))
 		{
 			SceneAs<Level>().ParticlesBG.Emit(
-                type:          PordSelect<ParticleType>(P_FireTrail, P_IceTrail, P_PordTrail),
+                type:          PordSelect(P_FireTrail, P_IceTrail, P_PordTrail),
                 amount:        1,
                 position:      Center,
                 positionRange: Vector2.One * 4f
@@ -229,6 +231,7 @@ public class PordFireball : FireBall
     private void OnCoreModeListener(Session.CoreModes _)
     {
         currentMode = AmbrModule.Session.CoreMode;
+        if (currentMode == AmbrSession.CoreModes.None) currentMode = AmbrSession.CoreModes.Hot;
         OnCoreChange();
     }
 
